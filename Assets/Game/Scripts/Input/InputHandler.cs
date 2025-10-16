@@ -13,7 +13,7 @@ namespace Game
         [SerializeField] private float _rayDistance = 200f;
 
         private IInputSource _input;
-        private Transform _dragTarget;
+        private Stack _dragStack;
         private Plane _dragPlane;
         private Vector3 _offset;
         private float _baseY;
@@ -44,16 +44,18 @@ namespace Game
             var ray = _camera.ScreenPointToRay(screenPos);
             if (!Physics.Raycast(ray, out var hit, _rayDistance, _draggableLayer)) return;
 
-            _dragTarget = hit.transform;
-            _startPos = _dragTarget.position;
-            _baseY = _dragTarget.position.y;
+            _dragStack = hit.transform.GetComponentInParent<Stack>();
+            if (_dragStack == null) return;
+
+            _startPos = _dragStack.transform.position;
+            _baseY = _startPos.y;
             _dragPlane = new Plane(Vector3.up, new Vector3(0f, _baseY, 0f));
 
-            _startCell = FindCellUnder(_dragTarget.position);
-            _startCell?.ReleaseIf(_dragTarget);
+            _startCell = FindCellUnder(_startPos);
+            _startCell?.DetachIf(_dragStack);
 
             if (!ScreenToPlane(screenPos, out var world)) return;
-            _offset = _dragTarget.position - world;
+            _offset = _dragStack.transform.position - world;
 
             _hoverCell = null;
             _dragging = true;
@@ -63,30 +65,34 @@ namespace Game
         {
             if (!ScreenToPlane(screenPos, out var world)) return;
 
-            var target = _dragTarget.position;
+            var target = _dragStack.transform.position;
             target.x = world.x + _offset.x;
             target.z = world.z + _offset.z;
             target.y = _baseY + _liftHeight;
-            _dragTarget.position = Vector3.Lerp(_dragTarget.position, target, Time.deltaTime * _dragLerp);
 
+            _dragStack.transform.position = Vector3.Lerp(_dragStack.transform.position, target, Time.deltaTime * _dragLerp);
             _hoverCell = RaycastCell(screenPos);
         }
 
         private void EndDrag()
         {
-            if (_hoverCell != null && !_hoverCell.IsOccupied && _hoverCell.TryOccupy(_dragTarget))
+            if (_hoverCell != null && !_hoverCell.IsOccupied && _hoverCell.TryAttach(_dragStack))
             {
                 var snap = _hoverCell.SnapPosition;
                 snap.y = _baseY;
-                _dragTarget.position = snap;
+                _dragStack.transform.position = snap;
+
+                var free = _dragStack as FreeStack;
+                if (free != null)
+                    free.BeginMergeAt(_hoverCell);
             }
             else
             {
-                _dragTarget.position = _startPos;
-                _startCell?.TryOccupy(_dragTarget);
+                _dragStack.transform.position = _startPos;
+                _startCell?.TryAttach(_dragStack);
             }
 
-            _dragTarget = null;
+            _dragStack = null;
             _hoverCell = null;
             _startCell = null;
             _dragging = false;

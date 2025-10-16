@@ -1,54 +1,57 @@
+using System.Linq;
 using UnityEngine;
 
 namespace Game
 {
-    public enum HexDir : byte { E = 0, NE = 1, NW = 2, W = 3, SW = 4, SE = 5 }
-
     [DisallowMultipleComponent]
     public sealed class HexCell : MonoBehaviour
     {
+        [Header("Snap")]
         [SerializeField] private float _snapYOffset = 0.02f;
 
-        public int Q { get; internal set; }
-        public int R { get; internal set; }
-        public int Index { get; internal set; }
+        [Header("Neighbors Auto-Detect")]
+        [SerializeField] private LayerMask _cellLayer;
+        [SerializeField] private float _neighborSearchRadius = 1.2f; 
+        [SerializeField] private int _maxNeighbors = 6;
+        [SerializeField] private bool _autoComputeOnStart = true;
 
-        private int _nE = -1;
-        private int _nNE = -1;
-        private int _nNW = -1;
-        private int _nW = -1;
-        private int _nSW = -1;
-        private int _nSE = -1;
+        [SerializeField] private HexCell[] _neighbors;
 
         private Transform _occupant;
+
+        private Stack _stack;
         public bool IsOccupied => _occupant != null;
         public Transform Occupant => _occupant;
+        public HexCell[] Neighbors => _neighbors;
         public Vector3 SnapPosition => new Vector3(transform.position.x, transform.position.y + _snapYOffset, transform.position.z);
 
-        public int GetNeighborIndex(HexDir dir)
+        private void Start()
         {
-            switch (dir)
-            {
-                case HexDir.E: return _nE;
-                case HexDir.NE: return _nNE;
-                case HexDir.NW: return _nNW;
-                case HexDir.W: return _nW;
-                case HexDir.SW: return _nSW;
-                case HexDir.SE: return _nSE;
-                default: return -1;
-            }
+            if (_autoComputeOnStart) RecomputeNeighbors();
         }
 
-        internal void SetNeighbor(HexDir dir, int index)
+        public void RecomputeNeighbors()
         {
-            switch (dir)
+            var pos = transform.position;
+            var hits = Physics.OverlapSphere(pos, _neighborSearchRadius, _cellLayer);
+
+            _neighbors = hits
+                .Select(h => h.GetComponentInParent<HexCell>())
+                .Where(c => c != null && c != this)
+                .OrderBy(c => (c.transform.position - pos).sqrMagnitude)
+                .Take(_maxNeighbors)
+                .ToArray();
+        }
+
+        public static void RecomputeAllInScene(LayerMask cellLayer, float radius, int maxNeighbors = 6)
+        {
+            var all = FindObjectsOfType<HexCell>();
+            foreach (var c in all)
             {
-                case HexDir.E: _nE = index; break;
-                case HexDir.NE: _nNE = index; break;
-                case HexDir.NW: _nNW = index; break;
-                case HexDir.W: _nW = index; break;
-                case HexDir.SW: _nSW = index; break;
-                case HexDir.SE: _nSE = index; break;
+                c._cellLayer = cellLayer;
+                c._neighborSearchRadius = radius;
+                c._maxNeighbors = maxNeighbors;
+                c.RecomputeNeighbors();
             }
         }
 
@@ -63,5 +66,24 @@ namespace Game
         {
             if (_occupant == stack) _occupant = null;
         }
+
+        public void DetachIf(Stack stack)
+        {
+            if (_stack != stack) return;
+            _stack.transform.SetParent(null, true);
+            _stack = null;
+        }
+
+        public bool TryAttach(Stack stack)
+        {
+            if (IsOccupied || stack == null) return false;
+            _stack = stack;
+            _stack.transform.SetParent(transform, true);
+            var p = SnapPosition; p.y = stack.transform.position.y;
+            _stack.transform.position = p;
+            return true;
+        }
+
+        public void SetOccupant(Transform stack) => _occupant = stack;
     }
 }
