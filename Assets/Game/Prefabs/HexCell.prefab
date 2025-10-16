@@ -104,6 +104,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.HexCell
   _snapYOffset: 0.02
+  _cellLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  _neighborSearchRadius: 1.2
+  _maxNeighbors: 6
+  _autoComputeOnStart: 1
+  _neighbors: []
 --- !u!65 &5825110019150324462
 BoxCollider:
   m_ObjectHideFlags: 0
