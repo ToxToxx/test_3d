@@ -541,6 +541,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8297496518265909213, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}
+      propertyPath: m_IsTrigger
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -712,12 +716,7 @@ MonoBehaviour:
   _camera: {fileID: 498296069}
   _draggableLayer:
     serializedVersion: 2
-    m_Bits: 64
-  _cellLayer:
-    serializedVersion: 2
-    m_Bits: 128
-  _dragLerp: 25
-  _liftHeight: 0.3
+    m_Bits: 0
   _rayDistance: 200
 --- !u!1001 &1434979150
 PrefabInstance:
