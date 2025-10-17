@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Game
+namespace GameComponentArchitecture
 {
     [DisallowMultipleComponent]
     public sealed class InputHandler : MonoBehaviour
@@ -78,13 +78,8 @@ namespace Game
         {
             if (_hoverCell != null && !_hoverCell.IsOccupied && _hoverCell.TryAttach(_dragStack))
             {
-                var snap = _hoverCell.SnapPosition;
-                snap.y = _baseY;
+                var snap = _hoverCell.SnapPosition; snap.y = _baseY;
                 _dragStack.transform.position = snap;
-
-                var free = _dragStack as FreeStack;
-                if (free != null)
-                    free.BeginMergeAt(_hoverCell);
             }
             else
             {
@@ -92,10 +87,7 @@ namespace Game
                 _startCell?.TryAttach(_dragStack);
             }
 
-            _dragStack = null;
-            _hoverCell = null;
-            _startCell = null;
-            _dragging = false;
+            _dragStack = null; _hoverCell = null; _startCell = null; _dragging = false;
         }
 
         private HexCell RaycastCell(Vector2 screenPos)

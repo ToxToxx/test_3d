@@ -1,4 +1,4 @@
-namespace Game
+namespace GameComponentArchitecture
 {
     public enum ColorId
     {

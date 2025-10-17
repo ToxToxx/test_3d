@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Game
+namespace GameComponentArchitecture
 {
     public interface IInputSource
     {

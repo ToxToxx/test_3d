@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Game
+namespace GameComponentArchitecture
 {
     [DisallowMultipleComponent]
     public sealed class CellStack : Stack
@@ -21,11 +21,9 @@ namespace Game
 
         public bool TryAcceptOneFrom(Stack donor)
         {
-            if (donor == null) return false;
-            if (!HasNeed) return false;
+            if (donor == null || !HasNeed) return false;
             if (!donor.TryPeekTop(out var color)) return false;
             if (color != NextNeed) return false;
-
             donor.TryPopTop(out _);
             PushTop(color);
             _needIndex++;

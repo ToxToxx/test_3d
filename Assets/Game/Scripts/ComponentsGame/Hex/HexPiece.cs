@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Game
+namespace GameComponentArchitecture
 {
     [DisallowMultipleComponent]
     public sealed class HexPiece : MonoBehaviour
