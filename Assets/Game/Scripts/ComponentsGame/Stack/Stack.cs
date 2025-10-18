@@ -19,23 +19,32 @@ namespace GameComponentArchitecture
         [SerializeField] private int _collapseThreshold = 10;
         [SerializeField] private bool _deactivateWhenEmpty = true;
 
-        [Header("Animation")]
+        [Header("Animation: transfer")]
         [SerializeField] private bool _animateTransfers = true;
         [SerializeField] private float _pieceMoveDuration = 0.10f;
         [SerializeField] private float _pieceStepDelay = 0.02f;
         [SerializeField] private Ease _pieceEase = Ease.InOutSine;
-        [Tooltip("Лёгкая дуга в полёте (мировой Y добавка)")]
         [SerializeField] private float _arcHeight = 0.15f;
+
+        [Header("Animation: collapse")]
+        [SerializeField] private bool _animateCollapse = true;
+        [SerializeField] private float _collapseDuration = 0.15f;
+        [SerializeField] private float _collapseRise = 0.10f;
+        [SerializeField] private float _collapseStepDelay = 0.01f;
+        [SerializeField] private Ease _collapseEase = Ease.InBack;
 
         [Header("Debug")]
         [SerializeField] private bool _debugLogs = false;
 
+        // runtime данные стека (снизу -> вверх)
         private readonly List<ColorId> _runtime = new List<ColorId>(32);
 
         public int Count => _runtime.Count;
-        public ColorId TopColor => (_runtime.Count > 0) ? _runtime[_runtime.Count - 1] : ColorId.None;
+        public ColorId TopColor => _runtime.Count > 0 ? _runtime[^1] : ColorId.None;
 
         public event Action<Stack, ColorId> TopColorChanged;
+
+        private bool _collapseGuard; // защита от повторного EnsureState в onDone анимации
 
         private void Awake()
         {
@@ -65,6 +74,7 @@ namespace GameComponentArchitecture
                 p.transform.localRotation = Quaternion.identity;
                 p.transform.localScale = Vector3.one;
                 p.SetColor(MapColor(id));
+
                 _runtime.Add(id);
             }
 
@@ -124,7 +134,7 @@ namespace GameComponentArchitecture
             return cnt;
         }
 
-        /// Переносит ВЕСЬ верхний РАН (данные — сразу), а визуал — поштучно (DOTween).
+        /// Переносит ВЕСЬ верхний РАН (данные сразу), визуал — через DOTween поштучно.
         public int MoveTopRunDataOnlyTo(Stack dst)
         {
             if (dst == null) return 0;
@@ -140,7 +150,7 @@ namespace GameComponentArchitecture
                 moved++;
             }
 
-            // события верха — пусть MergeEngine подхватит
+            // события верха — для MergeEngine
             RaiseTopChanged();
             dst.RaiseTopChanged();
 
@@ -157,6 +167,7 @@ namespace GameComponentArchitecture
                     arc: _arcHeight,
                     onDone: () =>
                     {
+                        // после окончания визуала — финализация (коллапсы/деактивация)
                         EnsureState();
                         dst.EnsureState();
                     });
@@ -192,7 +203,7 @@ namespace GameComponentArchitecture
             }
         }
 
-        // ==== ВИЗУАЛЬНЫЕ ХЕЛПЕРЫ ДЛЯ АНИМАТОРА ====
+        // ==== ХЕЛПЕРЫ ДЛЯ АНИМАТОРА TRANSFER ====
         public bool HasVisualPiece() => transform.childCount > 0;
 
         public Transform DetachTopPieceForAnimation()
@@ -221,13 +232,104 @@ namespace GameComponentArchitecture
             var local = new Vector3(0f, idx * _stepY, 0f);
             return transform.TransformPoint(local);
         }
-        // ===========================================
+        // ========================================
 
-        private int CollapseAllRuns(int threshold)
+        // ==== ХЕЛПЕРЫ ДЛЯ АНИМАЦИИ COLLAPSE ====
+        internal Transform GetPieceTransformAtIndex(int runtimeIndex)
         {
-            if (!_autoCollapse || threshold <= 0 || _runtime.Count < threshold) return 0;
+            if (runtimeIndex < 0 || runtimeIndex >= transform.childCount) return null;
+            return transform.GetChild(runtimeIndex);
+        }
+        // ========================================
 
-            int removedTotal = 0;
+        /// Сканы/коллапсы + авто-деактивация (с анимацией POP10).
+        public void EnsureState()
+        {
+            if (!_autoCollapse) { TryDeactivateIfEmpty(); return; }
+
+            // 1) Собираем все раны и сколько нужно удалить кратно threshold.
+            var removals = ComputeCollapseRemovals(_collapseThreshold);
+            if (removals.Count == 0)
+            {
+                TryDeactivateIfEmpty();
+                return;
+            }
+
+            if (_animateCollapse && VisualMergeAnimator.Instance != null)
+            {
+                // 2a) ВИЗУАЛ: анимация исчезновения для всех элементов (в порядке сверху-вниз красиво).
+                // Сначала получаем точные runtime-индексы на текущий кадр.
+                var indices = new List<int>();
+                foreach (var rem in removals)
+                {
+                    // удаляем rem.count штук, начиная с rem.start
+                    for (int i = 0; i < rem.count; i++)
+                        indices.Add(rem.start + i);
+                }
+
+                // Сортируем по убыванию индекса, чтобы сверху вниз (визуально приятнее) и безопасно удалять позже.
+                indices.Sort((a, b) => b.CompareTo(a));
+
+                VisualMergeAnimator.Instance.EnqueueCollapse(
+                    stack: this,
+                    runtimeIndices: indices,
+                    duration: _collapseDuration,
+                    rise: _collapseRise,
+                    ease: _collapseEase,
+                    delayBetween: _collapseStepDelay,
+                    onDone: () =>
+                    {
+                        if (_collapseGuard) return;
+                        _collapseGuard = true;
+
+                        // 3) ДАННЫЕ: удаляем из _runtime ПОСЛЕ анимации (с конца, чтобы индексы не смещались).
+                        foreach (var idx in indices)
+                        {
+                            if (idx >= 0 && idx < _runtime.Count)
+                                _runtime.RemoveAt(idx);
+                        }
+
+                        // уведомляем про смену верха, перестраиваем визуал остатка
+                        RaiseTopChanged();
+                        RebuildVisualFromData();
+
+                        _collapseGuard = false;
+
+                        // после удаления может образоваться новый матч → повторный EnsureState
+                        EnsureState();
+                    });
+            }
+            else
+            {
+                // 2b) БЕЗ АНИМАЦИИ: сразу чистим данные блоками (с конца).
+                // Сортируем блоки по старту убыванию и удаляем диапазоны.
+                removals.Sort((a, b) => b.start.CompareTo(a.start));
+                foreach (var rem in removals)
+                {
+                    if (rem.start >= 0 && rem.start + rem.count <= _runtime.Count)
+                        _runtime.RemoveRange(rem.start, rem.count);
+                }
+
+                RaiseTopChanged();
+                RebuildVisualFromData();
+
+                // рекурсивно — вдруг появились новые матчи после удаления
+                EnsureState();
+            }
+        }
+
+        private void TryDeactivateIfEmpty()
+        {
+            if (_deactivateWhenEmpty && _runtime.Count == 0)
+                gameObject.SetActive(false);
+        }
+
+        // возвращает список диапазонов (start, count), которые надо удалить (кратно threshold) по всем ранам
+        private List<(int start, int count)> ComputeCollapseRemovals(int threshold)
+        {
+            var result = new List<(int start, int count)>();
+            if (threshold <= 0 || _runtime.Count < threshold) return result;
+
             int i = 0;
             while (i < _runtime.Count)
             {
@@ -238,32 +340,15 @@ namespace GameComponentArchitecture
 
                 if (runLen >= threshold)
                 {
-                    int toRemove = (runLen / threshold) * threshold; // кратно 10
-                    _runtime.RemoveRange(i, toRemove);
-                    removedTotal += toRemove;
-                    continue; // остаться на этой позиции — раны могли «склеиться»
+                    int toRemove = (runLen / threshold) * threshold; // 10, 20, 30, ...
+                    // удаляем с ВЕРХА этого рана (визуально ожидаемо). верх рана — индекс j-1
+                    int start = j - toRemove; // так снимаем «сверху» рана
+                    result.Add((start, toRemove));
                 }
 
                 i = j;
             }
-
-            if (removedTotal > 0)
-            {
-                RaiseTopChanged();
-                RebuildVisualFromData();
-            }
-
-            return removedTotal;
-        }
-
-        public void EnsureState()
-        {
-            CollapseAllRuns(_collapseThreshold);
-
-            if (_deactivateWhenEmpty && _runtime.Count == 0)
-            {
-                gameObject.SetActive(false);
-            }
+            return result;
         }
 
         public HexCell GetHostCell() => GetComponentInParent<HexCell>(true);
