@@ -21,7 +21,6 @@ namespace GameComponentArchitecture
             DOTween.Init(false, true, LogBehaviour.ErrorsOnly);
         }
 
-        // ======== TRANSFER ========
         public void EnqueueTransfer(
             Stack from, Stack to, ColorId color, int count,
             float duration, float delayBetweenPieces, Ease ease, float arc,
@@ -60,10 +59,9 @@ namespace GameComponentArchitecture
             onDone?.Invoke();
         }
 
-        // ======== COLLAPSE (POP10) ========
         public void EnqueueCollapse(
             Stack stack,
-            List<int> runtimeIndices,     // индексы runtime (и визуала) для удаления
+            List<int> runtimeIndices,     
             float duration,
             float rise,
             Ease ease,
@@ -76,7 +74,6 @@ namespace GameComponentArchitecture
 
         private IEnumerator CollapseRoutine(Stack stack, List<int> indices, float duration, float rise, Ease ease, float delayBetween, Action onDone)
         {
-            // удаляем по одному индексу (они уже отсортированы по убыванию)
             foreach (var idx in indices)
             {
                 var t = stack.GetPieceTransformAtIndex(idx);
@@ -99,7 +96,6 @@ namespace GameComponentArchitecture
             onDone?.Invoke();
         }
 
-        // ======== JOB RUNNER ========
         private IEnumerator Run()
         {
             _running = true;

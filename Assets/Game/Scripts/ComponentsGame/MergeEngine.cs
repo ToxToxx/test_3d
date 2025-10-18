@@ -21,7 +21,6 @@ namespace GameComponentArchitecture
             Instance = this;
             enabled = true;
 
-            // гарантируем, что есть VisualMergeAnimator
             if (VisualMergeAnimator.Instance == null)
                 new GameObject("VisualMergeAnimator").AddComponent<VisualMergeAnimator>();
         }

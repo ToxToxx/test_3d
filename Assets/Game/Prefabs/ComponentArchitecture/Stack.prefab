@@ -68,9 +68,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.Stack
   _colors: 
   _piecePrefab: {fileID: 3576559169780552951, guid: 13f306d0ccfb32f40b4bcbd0f9ca4f53, type: 3}
-  _stepY: 0.25
+  _stepY: 0.1
   _buildOnAwake: 1
   _autoCollapse: 1
   _collapseThreshold: 10
   _deactivateWhenEmpty: 1
+  _animateTransfers: 1
+  _pieceMoveDuration: 0.1
+  _pieceStepDelay: 0.02
+  _pieceEase: 4
+  _arcHeight: 0.15
+  _animateCollapse: 1
+  _collapseDuration: 0.15
+  _collapseRise: 0.1
+  _collapseStepDelay: 0.01
+  _collapseEase: 26
   _debugLogs: 0
