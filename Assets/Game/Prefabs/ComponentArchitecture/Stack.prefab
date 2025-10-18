@@ -10,9 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 5457242741933556364}
   - component: {fileID: 8297496518265909213}
-  - component: {fileID: 5913588509816240823}
+  - component: {fileID: 6812841813595729262}
   m_Layer: 0
-  m_Name: CellStack
+  m_Name: Stack
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -54,7 +54,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &5913588509816240823
+--- !u!114 &6812841813595729262
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -63,11 +63,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 307924680570919948}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dadbe53fbef02484c83897a6905cf4d0, type: 3}
+  m_Script: {fileID: 11500000, guid: f54eef3365f82424fabcd47e29866f03, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.CellStack
+  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.Stack
   _colors: 
-  _piecePrefab: {fileID: 0}
+  _piecePrefab: {fileID: 3576559169780552951, guid: 13f306d0ccfb32f40b4bcbd0f9ca4f53, type: 3}
   _stepY: 0.25
   _buildOnAwake: 1
-  _needOrder: 
+  _autoCollapse: 1
+  _collapseThreshold: 10
+  _deactivateWhenEmpty: 1
+  _debugLogs: 0

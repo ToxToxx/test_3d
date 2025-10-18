@@ -8,30 +8,33 @@ namespace GameComponentArchitecture
     public class Stack : MonoBehaviour
     {
         [Header("Init")]
-        [SerializeField] protected ColorId[] _colors = Array.Empty<ColorId>();
-        [SerializeField] protected HexPiece _piecePrefab;
-        [SerializeField] protected float _stepY = 0.25f;
-        [SerializeField] protected bool _buildOnAwake = true;
+        [SerializeField] private ColorId[] _colors = Array.Empty<ColorId>();
+        [SerializeField] private HexPiece _piecePrefab;
+        [SerializeField] private float _stepY = 0.25f;
+        [SerializeField] private bool _buildOnAwake = true;
 
         [Header("Match / Cleanup")]
-        [SerializeField] private bool _autoCollapse = true;      
-        [SerializeField] private int _collapseThreshold = 10;    
+        [SerializeField] private bool _autoCollapse = true;
+        [SerializeField] private int _collapseThreshold = 10;   // матч по 10 подряд
         [SerializeField] private bool _deactivateWhenEmpty = true;
 
         [Header("Debug")]
-        [SerializeField] protected bool _debugLogs = true;
+        [SerializeField] private bool _debugLogs = false;
 
-        protected readonly List<ColorId> _runtime = new List<ColorId>(32);
+        private readonly List<ColorId> _runtime = new List<ColorId>(32);
 
         public int Count => _runtime.Count;
         public ColorId TopColor => (_runtime.Count > 0) ? _runtime[_runtime.Count - 1] : ColorId.None;
 
         public event Action<Stack, ColorId> TopColorChanged;
 
-        protected virtual void Awake()
+        private void Awake()
         {
             if (_buildOnAwake && Application.isPlaying) Rebuild();
         }
+
+        private void OnEnable() { MergeEngine.Instance?.Register(this); }
+        private void OnDisable() { MergeEngine.Instance?.Unregister(this); }
 
         public virtual void Rebuild()
         {
@@ -39,7 +42,6 @@ namespace GameComponentArchitecture
 
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
-
             _runtime.Clear();
 
             for (int i = 0; i < _colors.Length; i++)
@@ -47,20 +49,18 @@ namespace GameComponentArchitecture
                 var id = _colors[i];
                 if (id == ColorId.None) continue;
 
-                var piece = Instantiate(_piecePrefab, transform);
-                piece.name = $"Piece_{i:00}_{id}";
-                piece.transform.localPosition = new Vector3(0f, i * _stepY, 0f);
-                piece.transform.localRotation = Quaternion.identity;
-                piece.transform.localScale = Vector3.one;
-                piece.SetColor(MapColor(id));
-
+                var p = Instantiate(_piecePrefab, transform);
+                p.name = $"Piece_{i:00}_{id}";
+                p.transform.localPosition = new Vector3(0f, i * _stepY, 0f);
+                p.transform.localRotation = Quaternion.identity;
+                p.transform.localScale = Vector3.one;
+                p.SetColor(MapColor(id));
                 _runtime.Add(id);
             }
 
             RaiseTopChanged();
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Rebuild, count={Count}, top={TopColor}");
-
-            EnsureState(); 
+            if (_debugLogs) Debug.Log($"[Stack:{name}] Rebuild cnt={Count} top={TopColor}");
+            EnsureState();
         }
 
         public bool TryPeekTop(out ColorId color)
@@ -68,6 +68,23 @@ namespace GameComponentArchitecture
             if (_runtime.Count == 0) { color = ColorId.None; return false; }
             color = _runtime[_runtime.Count - 1];
             return true;
+        }
+
+        public void PushTop(ColorId color)
+        {
+            var before = TopColor;
+            if (_piecePrefab != null)
+            {
+                var p = Instantiate(_piecePrefab, transform);
+                p.name = $"Piece_{_runtime.Count:00}_{color}";
+                p.transform.localPosition = new Vector3(0f, _runtime.Count * _stepY, 0f);
+                p.transform.localRotation = Quaternion.identity;
+                p.transform.localScale = Vector3.one;
+                p.SetColor(MapColor(color));
+            }
+            _runtime.Add(color);
+            if (before != TopColor) RaiseTopChanged();
+            EnsureState();
         }
 
         public bool TryPopTop(out ColorId color)
@@ -78,30 +95,8 @@ namespace GameComponentArchitecture
             _runtime.RemoveAt(_runtime.Count - 1);
             if (transform.childCount > 0) Destroy(transform.GetChild(transform.childCount - 1).gameObject);
             if (before != TopColor) RaiseTopChanged();
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Pop -> {color}, new top={TopColor}, cnt={Count}");
-
             EnsureState();
             return true;
-        }
-
-        public void PushTop(ColorId color)
-        {
-            var before = TopColor;
-            if (_piecePrefab != null)
-            {
-                var piece = Instantiate(_piecePrefab, transform);
-                var y = _runtime.Count * _stepY;
-                piece.name = $"Piece_{_runtime.Count:00}_{color}";
-                piece.transform.localPosition = new Vector3(0f, y, 0f);
-                piece.transform.localRotation = Quaternion.identity;
-                piece.transform.localScale = Vector3.one;
-                piece.SetColor(MapColor(color));
-            }
-            _runtime.Add(color);
-            if (before != TopColor) RaiseTopChanged();
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Push <- {color}, new top={TopColor}, cnt={Count}");
-
-            EnsureState();
         }
 
         public int TopRunLength(out ColorId color)
@@ -113,6 +108,7 @@ namespace GameComponentArchitecture
             return cnt;
         }
 
+        // Переносит весь верхний РАН (данные), пересобирает визуал, запускает EnsureState у обоих
         public int MoveTopRunDataOnlyTo(Stack dst)
         {
             if (dst == null) return 0;
@@ -133,34 +129,28 @@ namespace GameComponentArchitecture
             RebuildVisualFromData();
             dst.RebuildVisualFromData();
 
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Moved {moved} '{color}' -> '{dst.name}'. SrcCnt={Count}, DstCnt={dst.Count}, SrcTop={TopColor}, DstTop={dst.TopColor}");
-
             EnsureState();
             dst.EnsureState();
 
+            if (_debugLogs) Debug.Log($"[Stack:{name}] Moved {moved} '{color}' -> '{dst.name}'");
             return moved;
         }
 
         public void RebuildVisualFromData()
         {
             if (_piecePrefab == null) return;
-            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+            for (int i = transform.childCount - 1; i >= 0; i--)
+                Destroy(transform.GetChild(i).gameObject);
             for (int i = 0; i < _runtime.Count; i++)
             {
                 var id = _runtime[i];
-                var piece = Instantiate(_piecePrefab, transform);
-                piece.name = $"Piece_{i:00}_{id}";
-                piece.transform.localPosition = new Vector3(0f, i * _stepY, 0f);
-                piece.transform.localRotation = Quaternion.identity;
-                piece.transform.localScale = Vector3.one;
-                piece.SetColor(MapColor(id));
+                var p = Instantiate(_piecePrefab, transform);
+                p.name = $"Piece_{i:00}_{id}";
+                p.transform.localPosition = new Vector3(0f, i * _stepY, 0f);
+                p.transform.localRotation = Quaternion.identity;
+                p.transform.localScale = Vector3.one;
+                p.SetColor(MapColor(id));
             }
-        }
-
-        protected void RaiseTopChanged()
-        {
-            TopColorChanged?.Invoke(this, TopColor);
-            if (_debugLogs) Debug.Log($"[Stack:{name}] TopColorChanged -> {TopColor}");
         }
 
         private int CollapseAllRuns(int threshold)
@@ -178,21 +168,20 @@ namespace GameComponentArchitecture
 
                 if (runLen >= threshold)
                 {
-                    int toRemove = (runLen / threshold) * threshold; 
+                    int toRemove = (runLen / threshold) * threshold;
                     _runtime.RemoveRange(i, toRemove);
                     removedTotal += toRemove;
-
-                    continue;
+                    continue; // остаться на той же i — могли слепиться новые раны
                 }
 
-                i = j; 
+                i = j;
             }
 
             if (removedTotal > 0)
             {
                 RaiseTopChanged();
                 RebuildVisualFromData();
-                if (_debugLogs) Debug.Log($"[Stack:{name}] CollapseAllRuns removed={removedTotal} (threshold={threshold}), newCnt={Count}, top={TopColor}");
+                if (_debugLogs) Debug.Log($"[Stack:{name}] Collapse removed={removedTotal}");
             }
 
             return removedTotal;
@@ -200,18 +189,19 @@ namespace GameComponentArchitecture
 
         public void EnsureState()
         {
-            int removed = CollapseAllRuns(_collapseThreshold);
-
+            CollapseAllRuns(_collapseThreshold);
             if (_deactivateWhenEmpty && _runtime.Count == 0)
             {
-                if (_debugLogs) Debug.Log($"[Stack:{name}] Became empty -> SetActive(false)");
+                if (_debugLogs) Debug.Log($"[Stack:{name}] Empty -> SetActive(false)");
                 gameObject.SetActive(false);
             }
         }
 
         public HexCell GetHostCell() => GetComponentInParent<HexCell>(true);
 
-        protected static Color MapColor(ColorId id)
+        private void RaiseTopChanged() => TopColorChanged?.Invoke(this, TopColor);
+
+        private static Color MapColor(ColorId id)
         {
             switch (id)
             {
@@ -227,6 +217,5 @@ namespace GameComponentArchitecture
                 default: return new Color(1f, 1f, 1f, 0f);
             }
         }
-
     }
 }

@@ -27,11 +27,13 @@ namespace GameComponentArchitecture
         {
             if (_autoComputeOnStart) RecomputeNeighbors();
             _stack = GetComponentInChildren<Stack>(true);
+            if (_stack != null) MergeEngine.Instance?.Register(_stack);
         }
 
         private void OnTransformChildrenChanged()
         {
             _stack = GetComponentInChildren<Stack>(true);
+            if (_stack != null) MergeEngine.Instance?.Register(_stack);
         }
 
         public void RecomputeNeighbors()
@@ -64,11 +66,8 @@ namespace GameComponentArchitecture
             var p = SnapPosition; p.y = stack.transform.position.y;
             _stack.transform.position = p;
 
-            var free = _stack as FreeStack;
-            if (free != null)
-            {
-                free.BeginMergeAt(this); // сразу запускаем цепочку
-            }
+            MergeEngine.Instance?.Register(_stack);
+            MergeEngine.Instance?.StartFrom(this); 
 
             return true;
         }
