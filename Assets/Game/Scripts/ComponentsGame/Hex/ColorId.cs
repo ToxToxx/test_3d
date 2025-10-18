@@ -9,7 +9,5 @@ namespace GameComponentArchitecture
         Purple,
         Orange,
         Cyan,
-        White,
-        Black
     }
 }

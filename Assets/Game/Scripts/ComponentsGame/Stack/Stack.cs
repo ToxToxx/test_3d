@@ -22,27 +22,32 @@ namespace GameComponentArchitecture
 
         [Header("Animation: transfer")]
         [SerializeField] private bool _animateTransfers = true;
-        [SerializeField] private float _pieceMoveDuration = 0.10f;
-        [SerializeField] private float _pieceStepDelay = 0.02f;
+        [SerializeField] private float _pieceMoveDuration = 0.80f;
+        [SerializeField] private float _pieceStepDelay = 0.10f;
         [SerializeField] private Ease _pieceEase = Ease.InOutSine;
         [SerializeField] private float _arcHeight = 0.15f;
+        [SerializeField] private float _minMoveDuration = 0.40f;
 
         [Header("Animation: collapse")]
         [SerializeField] private bool _animateCollapse = true;
-        [SerializeField] private float _collapseDuration = 0.15f;
+        [SerializeField] private float _collapseDuration = 0.80f;
         [SerializeField] private float _collapseRise = 0.10f;
-        [SerializeField] private float _collapseStepDelay = 0.01f;
+        [SerializeField] private float _collapseStepDelay = 0.06f;
         [SerializeField] private Ease _collapseEase = Ease.InBack;
+        [SerializeField] private float _minCollapseDuration = 0.35f;
 
         private readonly List<ColorId> _runtime = new List<ColorId>(32);
-        private bool _collapseGuard;
-        private bool _isCollapsing;
+
         private UniTask _lastAnimTask = UniTask.CompletedTask;
         private UniTask _collapseTask = UniTask.CompletedTask;
+        private bool _animPending;
+        private bool _collapsePending;
+        private bool _isCollapsing;
+        private bool _collapseGuard;
 
         public int Count => _runtime.Count;
         public bool IsCollapsing => _isCollapsing;
-        public ColorId TopColorUnsafe => _runtime[_runtime.Count - 1];
+        public bool IsBusy => _isCollapsing || _animPending || _collapsePending;
 
         public event Action<Stack, ColorId> TopColorChanged;
 
@@ -51,14 +56,19 @@ namespace GameComponentArchitecture
             if (_buildOnAwake && Application.isPlaying) Rebuild();
         }
 
-        private void OnEnable() { StackMergeAgent.Nudge(this); }
+        private void OnEnable()
+        {
+            StackMergeAgent.Nudge(this);
+        }
 
         public void Rebuild()
         {
+            if (!Application.isPlaying || _piecePrefab == null) return;
 
-            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+            for (int i = transform.childCount - 1; i >= 0; i--)
+                Destroy(transform.GetChild(i).gameObject);
+
             _runtime.Clear();
-
             for (int i = 0; i < _colors.Length; i++)
             {
                 var id = _colors[i];
@@ -70,8 +80,7 @@ namespace GameComponentArchitecture
                 p.SetColorId(id);
                 _runtime.Add(id);
             }
-
-            RaiseTopChangedIfHasTop();
+            RaiseTopChanged();
             EnsureState();
         }
 
@@ -84,6 +93,7 @@ namespace GameComponentArchitecture
 
         public void PushTop(ColorId color)
         {
+            var before = TopColor;
             if (_piecePrefab != null)
             {
                 var p = Instantiate(_piecePrefab, transform);
@@ -93,20 +103,20 @@ namespace GameComponentArchitecture
                 p.transform.localScale = Vector3.one;
                 p.SetColorId(color);
             }
-            bool hadTop = _runtime.Count > 0;
             _runtime.Add(color);
-            if (hadTop) TopColorChanged?.Invoke(this, _runtime[^1]); else RaiseTopChangedIfHasTop();
+            if (!EqualityComparer<ColorId>.Default.Equals(before, TopColor)) RaiseTopChanged();
             EnsureState();
             StackMergeAgent.Nudge(this);
         }
 
         public bool TryPopTop(out ColorId color)
         {
+            var before = TopColor;
             if (_runtime.Count == 0) { color = default; return false; }
             color = _runtime[^1];
             _runtime.RemoveAt(_runtime.Count - 1);
             if (transform.childCount > 0) Destroy(transform.GetChild(transform.childCount - 1).gameObject);
-            RaiseTopChangedIfHasTop();
+            if (!EqualityComparer<ColorId>.Default.Equals(before, TopColor)) RaiseTopChanged();
             EnsureState();
             StackMergeAgent.Nudge(this);
             return true;
@@ -114,8 +124,8 @@ namespace GameComponentArchitecture
 
         public int TopRunLength(out ColorId color)
         {
-            if (_runtime.Count == 0) { color = default; return 0; }
-            color = _runtime[^1];
+            color = TopColor;
+            if (_runtime.Count == 0) return 0;
             int i = _runtime.Count - 1, cnt = 0;
             while (i >= 0 && EqualityComparer<ColorId>.Default.Equals(_runtime[i], color)) { cnt++; i--; }
             return cnt;
@@ -123,9 +133,9 @@ namespace GameComponentArchitecture
 
         public int MoveTopRunDataOnlyTo(Stack dst)
         {
-            if (dst == null || _runtime.Count == 0) return 0;
-            var color = _runtime[^1];
-
+            if (dst == null) return 0;
+            var color = TopColor;
+            if (_runtime.Count == 0) return 0;
             int moved = 0;
             while (_runtime.Count > 0 && EqualityComparer<ColorId>.Default.Equals(_runtime[^1], color))
             {
@@ -133,20 +143,25 @@ namespace GameComponentArchitecture
                 dst._runtime.Add(color);
                 moved++;
             }
-
-            RaiseTopChangedIfHasTop();
-            dst.RaiseTopChangedIfHasTop();
+            RaiseTopChanged();
+            dst.RaiseTopChanged();
 
             if (_animateTransfers && moved > 0 && VisualMergeAnimator.Instance != null)
             {
+                float mul = MergeCombo.DurationMultiplier();
+                float dur = Mathf.Max(_minMoveDuration, _pieceMoveDuration * mul);
+                float stepDelay = Mathf.Max(0f, _pieceStepDelay * mul);
+
+                _animPending = true;
                 _lastAnimTask = VisualMergeAnimator.Instance.TransferAsync(
                     this, dst, color, moved,
-                    _pieceMoveDuration, _pieceStepDelay, _pieceEase, _arcHeight,
+                    dur, stepDelay, _pieceEase, _arcHeight,
                     () =>
                     {
-                        EnsureState();
-                        dst.EnsureState();
+                        if (this && gameObject != null) EnsureState();
+                        if (dst && dst.gameObject != null) dst.EnsureState();
                     });
+                TrackAnim(_lastAnimTask);
             }
             else
             {
@@ -154,13 +169,15 @@ namespace GameComponentArchitecture
                 dst.RebuildVisualFromData();
                 EnsureState();
                 dst.EnsureState();
+                _animPending = false;
                 _lastAnimTask = UniTask.CompletedTask;
             }
             return moved;
         }
 
-        public UniTask WaitAnimationsAsync() => _lastAnimTask.Status == UniTaskStatus.Pending ? _lastAnimTask : UniTask.CompletedTask;
-        public UniTask WaitCollapseAsync() => _collapseTask.Status == UniTaskStatus.Pending ? _collapseTask : UniTask.CompletedTask;
+        public UniTask WaitAnimationsAsync() => _animPending ? _lastAnimTask : UniTask.CompletedTask;
+        public bool IsCollapsingFlag() => _isCollapsing;
+        public UniTask WaitCollapseAsync() => _collapsePending ? _collapseTask : UniTask.CompletedTask;
 
         public void RebuildVisualFromData()
         {
@@ -178,11 +195,11 @@ namespace GameComponentArchitecture
             }
         }
 
-        public bool HasVisualPiece() => transform.childCount > 0;
+        public bool HasVisualPiece() => this && transform.childCount > 0;
 
         public Transform DetachTopPieceForAnimation()
         {
-            if (transform.childCount == 0) return null;
+            if (!this || transform.childCount == 0) return null;
             var t = transform.GetChild(transform.childCount - 1);
             t.SetParent(null, true);
             return t;
@@ -190,16 +207,14 @@ namespace GameComponentArchitecture
 
         public void AttachPieceVisual(Transform piece)
         {
-            if (piece == null) return;
+            if (!this || piece == null) return;
             piece.SetParent(transform, true);
             int i = transform.childCount - 1;
             var local = new Vector3(0f, i * _stepY, 0f);
             piece.localPosition = local;
             piece.localRotation = Quaternion.identity;
             piece.localScale = Vector3.one;
-            var hp = piece.GetComponent<HexPiece>();
-            if (hp != null) hp.SetColorId(TopColorUnsafe);
-            piece.name = $"Piece_{i:00}_{TopColorUnsafe}";
+            piece.name = $"Piece_{i:00}_{TopColor}";
         }
 
         public Vector3 GetTopSlotWorldPos()
@@ -211,12 +226,15 @@ namespace GameComponentArchitecture
 
         internal Transform GetPieceTransformAtIndex(int runtimeIndex)
         {
+            if (!this) return null;
             if (runtimeIndex < 0 || runtimeIndex >= transform.childCount) return null;
             return transform.GetChild(runtimeIndex);
         }
 
         public void EnsureState()
         {
+            if (!this || gameObject == null) return;
+
             if (!_autoCollapse) { TryDeactivateIfEmpty(); return; }
             var removals = ComputeCollapseRemovals(_collapseThreshold);
             if (removals.Count == 0) { TryDeactivateIfEmpty(); return; }
@@ -224,37 +242,50 @@ namespace GameComponentArchitecture
             if (VisualMergeAnimator.Instance != null && _animateCollapse)
             {
                 var indices = new List<int>();
-                for (int r = 0; r < removals.Count; r++)
-                    for (int i = 0; i < removals[r].count; i++)
-                        indices.Add(removals[r].start + i);
+                foreach (var rem in removals)
+                    for (int i = 0; i < rem.count; i++)
+                        indices.Add(rem.start + i);
                 indices.Sort((a, b) => b.CompareTo(a));
+
+                float mul = MergeCombo.DurationMultiplier();
+                float dur = Mathf.Max(_minCollapseDuration, _collapseDuration * mul);
+                float stepDelay = Mathf.Max(0f, _collapseStepDelay * mul);
+
                 _isCollapsing = true;
+                _collapsePending = true;
                 _collapseTask = VisualMergeAnimator.Instance.CollapseAsync(
-                    this, indices, _collapseDuration, _collapseRise, _collapseEase, _collapseStepDelay,
+                    this, indices, dur, _collapseRise, _collapseEase, stepDelay,
                     async () =>
                     {
+                        if (!this || gameObject == null) return;
                         if (_collapseGuard) return;
                         _collapseGuard = true;
-                        for (int k = 0; k < indices.Count; k++)
-                            if (indices[k] >= 0 && indices[k] < _runtime.Count)
-                                _runtime.RemoveAt(indices[k]);
-                        RaiseTopChangedIfHasTop();
+
+                        for (int i = 0; i < indices.Count; i++)
+                        {
+                            var idx = indices[i];
+                            if (idx >= 0 && idx < _runtime.Count)
+                                _runtime.RemoveAt(idx);
+                        }
+
+                        RaiseTopChanged();
                         RebuildVisualFromData();
                         _collapseGuard = false;
                         _isCollapsing = false;
                         TryDeactivateIfEmpty();
                         await UniTask.Yield(PlayerLoopTiming.Update);
-                        EnsureState();
+                        if (this && gameObject != null) EnsureState();
                         StackMergeAgent.Nudge(this);
                     });
+                TrackCollapse(_collapseTask);
             }
             else
             {
                 removals.Sort((a, b) => b.start.CompareTo(a.start));
-                for (int r = 0; r < removals.Count; r++)
-                    if (removals[r].start >= 0 && removals[r].start + removals[r].count <= _runtime.Count)
-                        _runtime.RemoveRange(removals[r].start, removals[r].count);
-                RaiseTopChangedIfHasTop();
+                foreach (var rem in removals)
+                    if (rem.start >= 0 && rem.start + rem.count <= _runtime.Count)
+                        _runtime.RemoveRange(rem.start, rem.count);
+                RaiseTopChanged();
                 RebuildVisualFromData();
                 EnsureState();
                 StackMergeAgent.Nudge(this);
@@ -263,6 +294,7 @@ namespace GameComponentArchitecture
 
         private void TryDeactivateIfEmpty()
         {
+            if (!this || gameObject == null) return;
             if (_deactivateWhenEmpty && _runtime.Count == 0)
                 gameObject.SetActive(false);
         }
@@ -289,16 +321,40 @@ namespace GameComponentArchitecture
             return result;
         }
 
-        public HexCell GetHostCell() => GetComponentInParent<HexCell>(true);
+        public HexCell GetHostCell() => this ? GetComponentInParent<HexCell>(true) : null;
 
-        private void RaiseTopChangedIfHasTop()
+        private void RaiseTopChanged() => TopColorChanged?.Invoke(this, TopColor);
+
+        public ColorId TopColor => _runtime.Count > 0 ? _runtime[^1] : default;
+
+        private async UniTaskVoid TrackAnim(UniTask t)
         {
-            if (_runtime.Count > 0) TopColorChanged?.Invoke(this, _runtime[^1]);
+            try { await t; }
+            finally
+            {
+                if (this && gameObject != null)
+                {
+                    _animPending = false;
+                    StackMergeAgent.Nudge(this);
+                    var host = GetHostCell();
+                    if (host) StackMergeAgent.NudgeAround(host);
+                }
+            }
         }
-    }
 
-    internal static class AppPlayExt
-    {
-        public static bool isplaying(this Application _) => Application.isPlaying;
+        private async UniTaskVoid TrackCollapse(UniTask t)
+        {
+            try { await t; }
+            finally
+            {
+                if (this && gameObject != null)
+                {
+                    _collapsePending = false;
+                    StackMergeAgent.Nudge(this);
+                    var host = GetHostCell();
+                    if (host) StackMergeAgent.NudgeAround(host);
+                }
+            }
+        }
     }
 }

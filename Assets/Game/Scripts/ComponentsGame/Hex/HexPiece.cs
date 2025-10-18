@@ -63,8 +63,6 @@ namespace GameComponentArchitecture
                 case ColorId.Purple: return new Color(0.85f, 0f, 1f);
                 case ColorId.Orange: return new Color(1f, 0.4f, 0f);
                 case ColorId.Cyan: return new Color(0f, 1f, 1f);
-                case ColorId.White: return Color.white;
-                case ColorId.Black: return Color.black;
                 default: return Color.white;
             }
         }

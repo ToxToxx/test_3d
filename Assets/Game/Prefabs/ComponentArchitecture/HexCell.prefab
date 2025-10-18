@@ -42,7 +42,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 30711260764816742}
-  m_Mesh: {fileID: 3119617914681736711, guid: 95ae7899a76c53f4fa5ed6712ef7f5cf, type: 3}
+  m_Mesh: {fileID: 3365645382605875686, guid: 95ae7899a76c53f4fa5ed6712ef7f5cf, type: 3}
 --- !u!23 &5562997744867212403
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -110,6 +110,7 @@ MonoBehaviour:
   _neighborSearchRadius: 1.2
   _maxNeighbors: 6
   _autoComputeOnStart: 1
+  _probeMs: 50
   _neighbors: []
 --- !u!65 &5825110019150324462
 BoxCollider:
