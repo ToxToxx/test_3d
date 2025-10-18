@@ -58,39 +58,46 @@ namespace GameComponentArchitecture
         {
             _waiting = false;
 
+            Stack donor = this;
+
             while (true)
             {
-                var myTop = TopColor;
-                if (myTop == ColorId.None)
+                if (!donor.TryPeekTop(out var donorTop) || donorTop == ColorId.None)
                 {
-                    if (_debugLogs) Debug.Log($"[FreeStack:{name}] Empty -> stop");
+                    if (_debugLogs) Debug.Log($"[FreeStack:{name}] '{donor.name}' empty/top=None -> stop");
                     _waiting = false;
                     return;
                 }
+
+                UnsubscribeNeighbors();
+                FillNeighborsFor(donor);
 
                 Stack target = null;
                 for (int i = 0; i < _neighbors.Count; i++)
                 {
                     var n = _neighbors[i];
                     if (n == null || n.Count == 0) continue;
-                    if (n.TopColor == myTop) { target = n; break; }
+                    if (n.TopColor == donorTop) { target = n; break; }
                 }
 
                 if (target == null)
                 {
-                    if (_debugLogs) Debug.Log($"[FreeStack:{name}] No target for top={myTop} -> WAIT");
+                    if (_debugLogs) Debug.Log($"[FreeStack:{name}] No target for donor='{donor.name}' top={donorTop} -> WAIT");
                     _waiting = true;
+                    SubscribeNeighbors();
                     return;
                 }
 
-                if (_debugLogs) Debug.Log($"[FreeStack:{name}] Transfer top run '{myTop}' -> '{target.name}'");
-                var moved = MoveTopRunDataOnlyTo(target);
+                if (_debugLogs) Debug.Log($"[FreeStack:{name}] {donor.name} -> {target.name} move run '{donorTop}'");
+                var moved = donor.MoveTopRunDataOnlyTo(target);
                 if (moved <= 0)
                 {
                     if (_debugLogs) Debug.Log($"[FreeStack:{name}] Move failed (moved=0) -> WAIT");
                     _waiting = true;
+                    SubscribeNeighbors();
                     return;
                 }
+                donor = target;
             }
         }
 
@@ -129,5 +136,35 @@ namespace GameComponentArchitecture
                 n.TopColorChanged -= OnNeighborTopChanged;
             }
         }
+
+        private void FillNeighborsFor(Stack donor)
+        {
+            _neighbors.Clear();
+
+            var host = donor != null ? donor.GetHostCell() : null;
+            var cells = host != null ? host.Neighbors : null;
+            if (cells == null) return;
+
+            for (int i = 0; i < cells.Length; i++)
+            {
+                var c = cells[i];
+                if (c == null) continue;
+
+                var st = c.GetComponentInChildren<Stack>(true);
+                if (st == null || st == donor) continue;
+
+                _neighbors.Add(st);
+            }
+
+            if (_debugLogs)
+            {
+                for (int i = 0; i < _neighbors.Count; i++)
+                {
+                    var n = _neighbors[i];
+                    Debug.Log($"[FreeStack:{name}] ChainNeighbors[{i}]='{n.name}', cnt={n.Count}, top={n.TopColor}");
+                }
+            }
+        }
+
     }
 }
