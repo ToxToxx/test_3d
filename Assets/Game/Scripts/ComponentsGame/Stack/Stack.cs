@@ -36,6 +36,9 @@ namespace GameComponentArchitecture
         [Header("Debug")]
         [SerializeField] private bool _debugLogs = false;
 
+        private static int _idSeed;
+        internal int EngineId { get; private set; }
+
         private readonly List<ColorId> _runtime = new List<ColorId>(32);
 
         public int Count => _runtime.Count;
@@ -43,10 +46,11 @@ namespace GameComponentArchitecture
 
         public event Action<Stack, ColorId> TopColorChanged;
 
-        private bool _collapseGuard; 
+        private bool _collapseGuard;
 
         private void Awake()
         {
+            EngineId = ++_idSeed;
             if (_buildOnAwake && Application.isPlaying) Rebuild();
         }
 
@@ -79,7 +83,6 @@ namespace GameComponentArchitecture
 
             RaiseTopChanged();
             EnsureState();
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Rebuild cnt={Count} top={TopColor}");
         }
 
         public bool TryPeekTop(out ColorId color)
@@ -139,7 +142,6 @@ namespace GameComponentArchitecture
             var color = TopColor;
             if (color == ColorId.None) return 0;
 
-            // ДАННЫЕ
             int moved = 0;
             while (_runtime.Count > 0 && _runtime[^1] == color)
             {
@@ -176,7 +178,6 @@ namespace GameComponentArchitecture
                 dst.EnsureState();
             }
 
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Moved {moved} '{color}' -> '{dst.name}' (anim={_animateTransfers})");
             return moved;
         }
 
@@ -205,7 +206,7 @@ namespace GameComponentArchitecture
         {
             if (transform.childCount == 0) return null;
             var t = transform.GetChild(transform.childCount - 1);
-            t.SetParent(null, true); 
+            t.SetParent(null, true);
             return t;
         }
 
@@ -223,7 +224,7 @@ namespace GameComponentArchitecture
 
         public Vector3 GetTopSlotWorldPos()
         {
-            int idx = transform.childCount; 
+            int idx = transform.childCount;
             var local = new Vector3(0f, idx * _stepY, 0f);
             return transform.TransformPoint(local);
         }
@@ -233,6 +234,7 @@ namespace GameComponentArchitecture
             if (runtimeIndex < 0 || runtimeIndex >= transform.childCount) return null;
             return transform.GetChild(runtimeIndex);
         }
+
         public void EnsureState()
         {
             if (!_autoCollapse) { TryDeactivateIfEmpty(); return; }
@@ -244,41 +246,29 @@ namespace GameComponentArchitecture
                 return;
             }
 
-            if (_animateCollapse && VisualMergeAnimator.Instance != null)
+            if (VisualMergeAnimator.Instance != null)
             {
-
                 var indices = new List<int>();
                 foreach (var rem in removals)
-                {
                     for (int i = 0; i < rem.count; i++)
                         indices.Add(rem.start + i);
-                }
-
                 indices.Sort((a, b) => b.CompareTo(a));
 
                 VisualMergeAnimator.Instance.EnqueueCollapse(
-                    stack: this,
-                    runtimeIndices: indices,
-                    duration: _collapseDuration,
-                    rise: _collapseRise,
-                    ease: _collapseEase,
-                    delayBetween: _collapseStepDelay,
+                    this, indices, _collapseDuration, _collapseRise, _collapseEase, _collapseStepDelay,
                     onDone: () =>
                     {
                         if (_collapseGuard) return;
                         _collapseGuard = true;
 
                         foreach (var idx in indices)
-                        {
                             if (idx >= 0 && idx < _runtime.Count)
                                 _runtime.RemoveAt(idx);
-                        }
 
                         RaiseTopChanged();
                         RebuildVisualFromData();
 
                         _collapseGuard = false;
-
                         EnsureState();
                     });
             }
@@ -286,14 +276,11 @@ namespace GameComponentArchitecture
             {
                 removals.Sort((a, b) => b.start.CompareTo(a.start));
                 foreach (var rem in removals)
-                {
                     if (rem.start >= 0 && rem.start + rem.count <= _runtime.Count)
                         _runtime.RemoveRange(rem.start, rem.count);
-                }
 
                 RaiseTopChanged();
                 RebuildVisualFromData();
-
                 EnsureState();
             }
         }
@@ -319,11 +306,10 @@ namespace GameComponentArchitecture
 
                 if (runLen >= threshold)
                 {
-                    int toRemove = (runLen / threshold) * threshold; 
-                    int start = j - toRemove; 
+                    int toRemove = (runLen / threshold) * threshold;
+                    int start = j - toRemove;
                     result.Add((start, toRemove));
                 }
-
                 i = j;
             }
             return result;

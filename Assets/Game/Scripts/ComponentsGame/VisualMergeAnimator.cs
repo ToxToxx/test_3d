@@ -30,6 +30,19 @@ namespace GameComponentArchitecture
             if (!_running) StartCoroutine(Run());
         }
 
+        public void EnqueueCollapse(
+            Stack stack,
+            List<int> runtimeIndices,
+            float duration,
+            float rise,
+            Ease ease,
+            float delayBetween,
+            Action onDone)
+        {
+            _jobs.Enqueue(CollapseRoutine(stack, runtimeIndices, duration, rise, ease, delayBetween, onDone));
+            if (!_running) StartCoroutine(Run());
+        }
+
         private IEnumerator TransferRoutine(Stack from, Stack to, int count, float duration, float delay, Ease ease, float arc, Action onDone)
         {
             for (int i = 0; i < count; i++)
@@ -57,19 +70,6 @@ namespace GameComponentArchitecture
             }
 
             onDone?.Invoke();
-        }
-
-        public void EnqueueCollapse(
-            Stack stack,
-            List<int> runtimeIndices,     
-            float duration,
-            float rise,
-            Ease ease,
-            float delayBetween,
-            Action onDone)
-        {
-            _jobs.Enqueue(CollapseRoutine(stack, runtimeIndices, duration, rise, ease, delayBetween, onDone));
-            if (!_running) StartCoroutine(Run());
         }
 
         private IEnumerator CollapseRoutine(Stack stack, List<int> indices, float duration, float rise, Ease ease, float delayBetween, Action onDone)

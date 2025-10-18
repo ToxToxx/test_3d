@@ -67,7 +67,7 @@ namespace GameComponentArchitecture
             _stack.transform.position = p;
 
             MergeEngine.Instance?.Register(_stack);
-            MergeEngine.Instance?.StartFrom(this); 
+            MergeEngine.Instance?.StartFrom(this);
             return true;
         }
     }
