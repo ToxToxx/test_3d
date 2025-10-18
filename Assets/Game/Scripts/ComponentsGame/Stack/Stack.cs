@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using DG.Tweening;
 
 namespace GameComponentArchitecture
 {
@@ -15,8 +16,16 @@ namespace GameComponentArchitecture
 
         [Header("Match / Cleanup")]
         [SerializeField] private bool _autoCollapse = true;
-        [SerializeField] private int _collapseThreshold = 10;   // матч по 10 подряд
+        [SerializeField] private int _collapseThreshold = 10;
         [SerializeField] private bool _deactivateWhenEmpty = true;
+
+        [Header("Animation")]
+        [SerializeField] private bool _animateTransfers = true;
+        [SerializeField] private float _pieceMoveDuration = 0.10f;
+        [SerializeField] private float _pieceStepDelay = 0.02f;
+        [SerializeField] private Ease _pieceEase = Ease.InOutSine;
+        [Tooltip("Лёгкая дуга в полёте (мировой Y добавка)")]
+        [SerializeField] private float _arcHeight = 0.15f;
 
         [Header("Debug")]
         [SerializeField] private bool _debugLogs = false;
@@ -42,6 +51,7 @@ namespace GameComponentArchitecture
 
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
+
             _runtime.Clear();
 
             for (int i = 0; i < _colors.Length; i++)
@@ -59,20 +69,21 @@ namespace GameComponentArchitecture
             }
 
             RaiseTopChanged();
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Rebuild cnt={Count} top={TopColor}");
             EnsureState();
+            if (_debugLogs) Debug.Log($"[Stack:{name}] Rebuild cnt={Count} top={TopColor}");
         }
 
         public bool TryPeekTop(out ColorId color)
         {
             if (_runtime.Count == 0) { color = ColorId.None; return false; }
-            color = _runtime[_runtime.Count - 1];
+            color = _runtime[^1];
             return true;
         }
 
         public void PushTop(ColorId color)
         {
             var before = TopColor;
+
             if (_piecePrefab != null)
             {
                 var p = Instantiate(_piecePrefab, transform);
@@ -82,6 +93,7 @@ namespace GameComponentArchitecture
                 p.transform.localScale = Vector3.one;
                 p.SetColor(MapColor(color));
             }
+
             _runtime.Add(color);
             if (before != TopColor) RaiseTopChanged();
             EnsureState();
@@ -91,9 +103,13 @@ namespace GameComponentArchitecture
         {
             var before = TopColor;
             if (_runtime.Count == 0) { color = ColorId.None; return false; }
-            color = _runtime[_runtime.Count - 1];
+
+            color = _runtime[^1];
             _runtime.RemoveAt(_runtime.Count - 1);
-            if (transform.childCount > 0) Destroy(transform.GetChild(transform.childCount - 1).gameObject);
+
+            if (transform.childCount > 0)
+                Destroy(transform.GetChild(transform.childCount - 1).gameObject);
+
             if (before != TopColor) RaiseTopChanged();
             EnsureState();
             return true;
@@ -108,39 +124,62 @@ namespace GameComponentArchitecture
             return cnt;
         }
 
-        // Переносит весь верхний РАН (данные), пересобирает визуал, запускает EnsureState у обоих
+        /// Переносит ВЕСЬ верхний РАН (данные — сразу), а визуал — поштучно (DOTween).
         public int MoveTopRunDataOnlyTo(Stack dst)
         {
             if (dst == null) return 0;
             var color = TopColor;
             if (color == ColorId.None) return 0;
 
+            // ДАННЫЕ
             int moved = 0;
-            while (_runtime.Count > 0 && _runtime[_runtime.Count - 1] == color)
+            while (_runtime.Count > 0 && _runtime[^1] == color)
             {
                 _runtime.RemoveAt(_runtime.Count - 1);
                 dst._runtime.Add(color);
                 moved++;
             }
 
+            // события верха — пусть MergeEngine подхватит
             RaiseTopChanged();
             dst.RaiseTopChanged();
 
-            RebuildVisualFromData();
-            dst.RebuildVisualFromData();
+            if (_animateTransfers && moved > 0 && VisualMergeAnimator.Instance != null)
+            {
+                VisualMergeAnimator.Instance.EnqueueTransfer(
+                    from: this,
+                    to: dst,
+                    color: color,
+                    count: moved,
+                    duration: _pieceMoveDuration,
+                    delayBetweenPieces: _pieceStepDelay,
+                    ease: _pieceEase,
+                    arc: _arcHeight,
+                    onDone: () =>
+                    {
+                        EnsureState();
+                        dst.EnsureState();
+                    });
+            }
+            else
+            {
+                RebuildVisualFromData();
+                dst.RebuildVisualFromData();
+                EnsureState();
+                dst.EnsureState();
+            }
 
-            EnsureState();
-            dst.EnsureState();
-
-            if (_debugLogs) Debug.Log($"[Stack:{name}] Moved {moved} '{color}' -> '{dst.name}'");
+            if (_debugLogs) Debug.Log($"[Stack:{name}] Moved {moved} '{color}' -> '{dst.name}' (anim={_animateTransfers})");
             return moved;
         }
 
         public void RebuildVisualFromData()
         {
             if (_piecePrefab == null) return;
+
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
+
             for (int i = 0; i < _runtime.Count; i++)
             {
                 var id = _runtime[i];
@@ -152,6 +191,37 @@ namespace GameComponentArchitecture
                 p.SetColor(MapColor(id));
             }
         }
+
+        // ==== ВИЗУАЛЬНЫЕ ХЕЛПЕРЫ ДЛЯ АНИМАТОРА ====
+        public bool HasVisualPiece() => transform.childCount > 0;
+
+        public Transform DetachTopPieceForAnimation()
+        {
+            if (transform.childCount == 0) return null;
+            var t = transform.GetChild(transform.childCount - 1);
+            t.SetParent(null, true); // временно в корень
+            return t;
+        }
+
+        public void AttachPieceVisual(Transform piece)
+        {
+            if (piece == null) return;
+            piece.SetParent(transform, true);
+            int i = transform.childCount - 1;
+            var local = new Vector3(0f, i * _stepY, 0f);
+            piece.localPosition = local;
+            piece.localRotation = Quaternion.identity;
+            piece.localScale = Vector3.one;
+            piece.name = $"Piece_{i:00}_{TopColor}";
+        }
+
+        public Vector3 GetTopSlotWorldPos()
+        {
+            int idx = transform.childCount; // следующий «люк» сверху
+            var local = new Vector3(0f, idx * _stepY, 0f);
+            return transform.TransformPoint(local);
+        }
+        // ===========================================
 
         private int CollapseAllRuns(int threshold)
         {
@@ -168,10 +238,10 @@ namespace GameComponentArchitecture
 
                 if (runLen >= threshold)
                 {
-                    int toRemove = (runLen / threshold) * threshold;
+                    int toRemove = (runLen / threshold) * threshold; // кратно 10
                     _runtime.RemoveRange(i, toRemove);
                     removedTotal += toRemove;
-                    continue; // остаться на той же i — могли слепиться новые раны
+                    continue; // остаться на этой позиции — раны могли «склеиться»
                 }
 
                 i = j;
@@ -181,7 +251,6 @@ namespace GameComponentArchitecture
             {
                 RaiseTopChanged();
                 RebuildVisualFromData();
-                if (_debugLogs) Debug.Log($"[Stack:{name}] Collapse removed={removedTotal}");
             }
 
             return removedTotal;
@@ -190,9 +259,9 @@ namespace GameComponentArchitecture
         public void EnsureState()
         {
             CollapseAllRuns(_collapseThreshold);
+
             if (_deactivateWhenEmpty && _runtime.Count == 0)
             {
-                if (_debugLogs) Debug.Log($"[Stack:{name}] Empty -> SetActive(false)");
                 gameObject.SetActive(false);
             }
         }

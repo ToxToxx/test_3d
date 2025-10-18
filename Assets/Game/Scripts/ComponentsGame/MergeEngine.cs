@@ -20,6 +20,10 @@ namespace GameComponentArchitecture
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             enabled = true;
+
+            // гарантируем, что есть VisualMergeAnimator
+            if (VisualMergeAnimator.Instance == null)
+                new GameObject("VisualMergeAnimator").AddComponent<VisualMergeAnimator>();
         }
 
         public void Register(Stack s)
@@ -29,7 +33,6 @@ namespace GameComponentArchitecture
             {
                 s.TopColorChanged += OnTopChanged;
                 Enqueue(s);
-                // заодно подкинем его соседей
                 var ns = GetNeighborStacks(s);
                 for (int i = 0; i < ns.Count; i++) Enqueue(ns[i]);
             }
