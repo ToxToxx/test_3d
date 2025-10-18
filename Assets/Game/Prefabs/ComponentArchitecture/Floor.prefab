@@ -10,8 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7669278051716516012}
   - component: {fileID: 8542647928961020320}
-  - component: {fileID: 7449319071969239263}
-  - component: {fileID: 1430144363815353118}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -46,30 +44,3 @@ Grid:
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 1
   m_CellSwizzle: 0
---- !u!114 &7449319071969239263
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5599089131040744715}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d31eca8c48fd88246b91abd056c56003, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.MergeEngine
-  workers: 3
-  applyPerFrame: 48
-  heartbeatMs: 50
---- !u!114 &1430144363815353118
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5599089131040744715}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4cf1bed9fa658e645abcb060e4bb23a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.VisualMergeAnimator

@@ -194,15 +194,16 @@ public sealed class StackPlacerWindow : EditorWindow
         var inst = (Stack)PrefabUtility.InstantiatePrefab(stackPrefab);
         Undo.RegisterCreatedObjectUndo(inst.gameObject, "Create Stack");
 
-        Vector3 basePos = cell ? cell.SnapPosition : cell.transform.position + new Vector3(0, snapYOffset, 0);
+        Vector3 basePos = (cell ? cell.SnapPosition : cell.transform.position) + new Vector3(0f, snapYOffset, 0f);
+
+        inst.transform.position = basePos;
+        inst.transform.localRotation = Quaternion.identity;
 
         if (!cell.TryAttach(inst))
         {
             inst.transform.SetParent(cell.transform, true);
-            inst.transform.position = basePos;
+            inst.transform.position = basePos; 
         }
-
-        inst.transform.localRotation = Quaternion.identity;
 
         var seq = mode == Mode.Random ? BuildRandomSequence(rnd) : BuildSequenceFromUI();
         ApplyColorsToStack(inst, seq);
@@ -211,6 +212,7 @@ public sealed class StackPlacerWindow : EditorWindow
         EditorUtility.SetDirty(inst.gameObject);
         EditorUtility.SetDirty(cell.gameObject);
     }
+
 
     private List<ColorId> BuildSequenceFromUI()
     {
