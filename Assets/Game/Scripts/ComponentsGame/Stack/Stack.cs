@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
+using Cysharp.Threading.Tasks;
 
 namespace GameComponentArchitecture
 {
@@ -33,9 +34,6 @@ namespace GameComponentArchitecture
         [SerializeField] private float _collapseStepDelay = 0.01f;
         [SerializeField] private Ease _collapseEase = Ease.InBack;
 
-        [Header("Debug")]
-        [SerializeField] private bool _debugLogs = false;
-
         private static int _idSeed;
         internal int EngineId { get; private set; }
 
@@ -47,6 +45,9 @@ namespace GameComponentArchitecture
         public event Action<Stack, ColorId> TopColorChanged;
 
         private bool _collapseGuard;
+        private bool _isCollapsing;
+        private UniTask _lastAnimTask = UniTask.CompletedTask;
+        private UniTask _collapseTask = UniTask.CompletedTask;
 
         private void Awake()
         {
@@ -60,27 +61,20 @@ namespace GameComponentArchitecture
         public virtual void Rebuild()
         {
             if (!Application.isPlaying || _piecePrefab == null) return;
-
-            for (int i = transform.childCount - 1; i >= 0; i--)
-                Destroy(transform.GetChild(i).gameObject);
-
+            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
             _runtime.Clear();
-
             for (int i = 0; i < _colors.Length; i++)
             {
                 var id = _colors[i];
                 if (id == ColorId.None) continue;
-
                 var p = Instantiate(_piecePrefab, transform);
                 p.name = $"Piece_{i:00}_{id}";
                 p.transform.localPosition = new Vector3(0f, i * _stepY, 0f);
                 p.transform.localRotation = Quaternion.identity;
                 p.transform.localScale = Vector3.one;
                 p.SetColor(MapColor(id));
-
                 _runtime.Add(id);
             }
-
             RaiseTopChanged();
             EnsureState();
         }
@@ -95,7 +89,6 @@ namespace GameComponentArchitecture
         public void PushTop(ColorId color)
         {
             var before = TopColor;
-
             if (_piecePrefab != null)
             {
                 var p = Instantiate(_piecePrefab, transform);
@@ -105,7 +98,6 @@ namespace GameComponentArchitecture
                 p.transform.localScale = Vector3.one;
                 p.SetColor(MapColor(color));
             }
-
             _runtime.Add(color);
             if (before != TopColor) RaiseTopChanged();
             EnsureState();
@@ -115,13 +107,9 @@ namespace GameComponentArchitecture
         {
             var before = TopColor;
             if (_runtime.Count == 0) { color = ColorId.None; return false; }
-
             color = _runtime[^1];
             _runtime.RemoveAt(_runtime.Count - 1);
-
-            if (transform.childCount > 0)
-                Destroy(transform.GetChild(transform.childCount - 1).gameObject);
-
+            if (transform.childCount > 0) Destroy(transform.GetChild(transform.childCount - 1).gameObject);
             if (before != TopColor) RaiseTopChanged();
             EnsureState();
             return true;
@@ -141,7 +129,6 @@ namespace GameComponentArchitecture
             if (dst == null) return 0;
             var color = TopColor;
             if (color == ColorId.None) return 0;
-
             int moved = 0;
             while (_runtime.Count > 0 && _runtime[^1] == color)
             {
@@ -149,22 +136,15 @@ namespace GameComponentArchitecture
                 dst._runtime.Add(color);
                 moved++;
             }
-
             RaiseTopChanged();
             dst.RaiseTopChanged();
 
             if (_animateTransfers && moved > 0 && VisualMergeAnimator.Instance != null)
             {
-                VisualMergeAnimator.Instance.EnqueueTransfer(
-                    from: this,
-                    to: dst,
-                    color: color,
-                    count: moved,
-                    duration: _pieceMoveDuration,
-                    delayBetweenPieces: _pieceStepDelay,
-                    ease: _pieceEase,
-                    arc: _arcHeight,
-                    onDone: () =>
+                _lastAnimTask = VisualMergeAnimator.Instance.TransferAsync(
+                    this, dst, color, moved,
+                    _pieceMoveDuration, _pieceStepDelay, _pieceEase, _arcHeight,
+                    () =>
                     {
                         EnsureState();
                         dst.EnsureState();
@@ -176,18 +156,19 @@ namespace GameComponentArchitecture
                 dst.RebuildVisualFromData();
                 EnsureState();
                 dst.EnsureState();
+                _lastAnimTask = UniTask.CompletedTask;
             }
-
             return moved;
         }
+
+        public UniTask WaitAnimationsAsync() => _lastAnimTask.Status == UniTaskStatus.Pending ? _lastAnimTask : UniTask.CompletedTask;
+        public bool IsCollapsing => _isCollapsing;
+        public UniTask WaitCollapseAsync() => _collapseTask.Status == UniTaskStatus.Pending ? _collapseTask : UniTask.CompletedTask;
 
         public void RebuildVisualFromData()
         {
             if (_piecePrefab == null) return;
-
-            for (int i = transform.childCount - 1; i >= 0; i--)
-                Destroy(transform.GetChild(i).gameObject);
-
+            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
             for (int i = 0; i < _runtime.Count; i++)
             {
                 var id = _runtime[i];
@@ -238,13 +219,8 @@ namespace GameComponentArchitecture
         public void EnsureState()
         {
             if (!_autoCollapse) { TryDeactivateIfEmpty(); return; }
-
             var removals = ComputeCollapseRemovals(_collapseThreshold);
-            if (removals.Count == 0)
-            {
-                TryDeactivateIfEmpty();
-                return;
-            }
+            if (removals.Count == 0) { TryDeactivateIfEmpty(); return; }
 
             if (VisualMergeAnimator.Instance != null)
             {
@@ -253,22 +229,22 @@ namespace GameComponentArchitecture
                     for (int i = 0; i < rem.count; i++)
                         indices.Add(rem.start + i);
                 indices.Sort((a, b) => b.CompareTo(a));
-
-                VisualMergeAnimator.Instance.EnqueueCollapse(
+                _isCollapsing = true;
+                _collapseTask = VisualMergeAnimator.Instance.CollapseAsync(
                     this, indices, _collapseDuration, _collapseRise, _collapseEase, _collapseStepDelay,
-                    onDone: () =>
+                    async () =>
                     {
                         if (_collapseGuard) return;
                         _collapseGuard = true;
-
                         foreach (var idx in indices)
                             if (idx >= 0 && idx < _runtime.Count)
                                 _runtime.RemoveAt(idx);
-
                         RaiseTopChanged();
                         RebuildVisualFromData();
-
                         _collapseGuard = false;
+                        _isCollapsing = false;
+                        TryDeactivateIfEmpty();
+                        await UniTask.Yield(PlayerLoopTiming.Update);
                         EnsureState();
                     });
             }
@@ -278,7 +254,6 @@ namespace GameComponentArchitecture
                 foreach (var rem in removals)
                     if (rem.start >= 0 && rem.start + rem.count <= _runtime.Count)
                         _runtime.RemoveRange(rem.start, rem.count);
-
                 RaiseTopChanged();
                 RebuildVisualFromData();
                 EnsureState();
@@ -295,7 +270,6 @@ namespace GameComponentArchitecture
         {
             var result = new List<(int start, int count)>();
             if (threshold <= 0 || _runtime.Count < threshold) return result;
-
             int i = 0;
             while (i < _runtime.Count)
             {
@@ -303,7 +277,6 @@ namespace GameComponentArchitecture
                 int j = i + 1;
                 while (j < _runtime.Count && _runtime[j] == color) j++;
                 int runLen = j - i;
-
                 if (runLen >= threshold)
                 {
                     int toRemove = (runLen / threshold) * threshold;
