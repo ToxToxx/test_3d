@@ -14,20 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.ColorPalette
   _entries:
   - Id: 0
-    Color: {r: 0.899371, g: 0.37049556, b: 0.37049556, a: 0}
+    Color: {r: 1, g: 0, b: 0, a: 0}
   - Id: 1
-    Color: {r: 0.40160793, g: 0.8666667, b: 0.40000004, a: 0}
+    Color: {r: 0, g: 1, b: 0, a: 0}
   - Id: 2
-    Color: {r: 0.3291206, g: 0.53466177, b: 0.8113208, a: 0}
+    Color: {r: 0, g: 0.4227643, b: 1, a: 0}
   - Id: 3
-    Color: {r: 0.8574809, g: 0.8666667, b: 0.40000004, a: 0}
+    Color: {r: 0.9831933, g: 1, b: 0, a: 0}
   - Id: 4
-    Color: {r: 0.79987854, g: 0.40000004, b: 0.8666667, a: 0}
+    Color: {r: 0.8571429, g: 0, b: 1, a: 0}
   - Id: 5
-    Color: {r: 0.8666667, g: 0.69576734, b: 0.40000004, a: 0}
+    Color: {r: 1, g: 0.6302521, b: 0, a: 0}
   - Id: 6
-    Color: {r: 0.40000004, g: 0.80972713, b: 0.8666667, a: 0}
-  - Id: 8
-    Color: {r: 0, g: 0, b: 0, a: 0}
-  - Id: 7
-    Color: {r: 1, g: 1, b: 1, a: 0}
+    Color: {r: 0, g: 0.8739495, b: 1, a: 0}
