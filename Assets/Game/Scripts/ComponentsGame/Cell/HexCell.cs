@@ -27,20 +27,26 @@ namespace GameComponentArchitecture
         {
             if (_autoComputeOnStart) RecomputeNeighbors();
             _stack = GetComponentInChildren<Stack>(true);
-            if (_stack != null) MergeEngine.Instance?.Register(_stack);
+            CheckStackEnabled();
+            if (_stack != null) StackMergeAgent.NudgeAround(this);
+        }
+
+        private void Update()
+        {
+            CheckStackEnabled();
         }
 
         private void OnTransformChildrenChanged()
         {
             _stack = GetComponentInChildren<Stack>(true);
-            if (_stack != null) MergeEngine.Instance?.Register(_stack);
+            CheckStackEnabled();
+            if (_stack != null) StackMergeAgent.NudgeAround(this);
         }
 
         public void RecomputeNeighbors()
         {
             var pos = transform.position;
             var hits = Physics.OverlapSphere(pos, _neighborSearchRadius, _cellLayer);
-
             _neighbors = hits
                 .Select(h => h.GetComponentInParent<HexCell>())
                 .Where(c => c != null && c != this)
@@ -54,21 +60,36 @@ namespace GameComponentArchitecture
             if (_stack != stack) return;
             _stack.transform.SetParent(null, true);
             _stack = null;
+            StackMergeAgent.NudgeAround(this);
         }
 
         public bool TryAttach(Stack stack)
         {
             if (IsOccupied || stack == null) return false;
-
+            if (!stack.gameObject.activeInHierarchy)
+            {
+                Destroy(stack.gameObject);
+                StackMergeAgent.NudgeAround(this);
+                return false;
+            }
             _stack = stack;
             _stack.transform.SetParent(transform, true);
-
             var p = SnapPosition; p.y = stack.transform.position.y;
             _stack.transform.position = p;
-
-            MergeEngine.Instance?.Register(_stack);
-            MergeEngine.Instance?.StartFrom(this);
+            StackMergeAgent.Nudge(stack);
+            StackMergeAgent.NudgeAround(this);
             return true;
+        }
+
+        private void CheckStackEnabled()
+        {
+            if (_stack == null) return;
+            if (!_stack.gameObject.activeInHierarchy)
+            {
+                Destroy(_stack.gameObject);
+                _stack = null;
+                StackMergeAgent.NudgeAround(this);
+            }
         }
     }
 }

@@ -35,9 +35,9 @@ public sealed class StackPlacerWindow : EditorWindow
     public float snapYOffset = 0.02f;
 
     [MenuItem("Tools/Game/Stack Placer")]
-    static void Open() => GetWindow<StackPlacerWindow>("Stack Placer");
+    private static void Open() => GetWindow<StackPlacerWindow>("Stack Placer");
 
-    void OnGUI()
+    private void OnGUI()
     {
         stackPrefab = (Stack)EditorGUILayout.ObjectField("Stack Prefab", stackPrefab, typeof(Stack), false);
         clearExistingOnCell = EditorGUILayout.Toggle("Clear Existing On Cell", clearExistingOnCell);
@@ -55,7 +55,10 @@ public sealed class StackPlacerWindow : EditorWindow
             paletteSize = Mathf.Clamp(EditorGUILayout.IntField("Palette Size", paletteSize), 1, 32);
             EnsurePaletteSize();
             for (int i = 0; i < palette.Length; i++)
+            {
                 palette[i] = (ColorId)EditorGUILayout.EnumPopup($"Palette[{i}]", palette[i]);
+                palette[i] = SanitizeColor(palette[i]);
+            }
 
             useSeed = EditorGUILayout.Toggle("Use Seed", useSeed);
             if (useSeed) seed = EditorGUILayout.IntField("Seed", seed);
@@ -68,6 +71,7 @@ public sealed class StackPlacerWindow : EditorWindow
                 EditorGUILayout.BeginHorizontal();
                 var it = sequence[i];
                 it.color = (ColorId)EditorGUILayout.EnumPopup(it.color, GUILayout.Width(160));
+                it.color = SanitizeColor(it.color);
                 it.count = Mathf.Max(1, EditorGUILayout.IntField(it.count));
                 if (GUILayout.Button("–", GUILayout.Width(26))) { sequence.RemoveAt(i); GUI.FocusControl(null); break; }
                 EditorGUILayout.EndHorizontal();
@@ -75,7 +79,7 @@ public sealed class StackPlacerWindow : EditorWindow
             }
             if (GUILayout.Button("+ Add"))
             {
-                sequence.Add(new SeqItem { color = ColorId.Red, count = 1 });
+                sequence.Add(new SeqItem { color = FirstPaletteColorOr(ColorId.Red), count = 1 });
                 GUI.FocusControl(null);
             }
         }
@@ -89,6 +93,11 @@ public sealed class StackPlacerWindow : EditorWindow
             if (GUILayout.Button("Place on Selected HexCell(s)")) PlaceOnSelection();
         }
 
+        EditorGUILayout.Space(6);
+        if (GUILayout.Button("Remove Stacks on Selected HexCell(s)")) RemoveOnSelection();
+        if (GUILayout.Button("Remove Stacks on ALL HexCells")) RemoveOnAll();
+
+        EditorGUILayout.Space(10);
         if (GUILayout.Button("Select All HexCells In Scene"))
         {
             var all = FindObjectsOfType<HexCell>(true);
@@ -96,7 +105,10 @@ public sealed class StackPlacerWindow : EditorWindow
         }
     }
 
-    void EnsurePaletteSize()
+    private ColorId SanitizeColor(ColorId id) => id; // если в enum есть None=0, здесь можно форсить замену
+    private ColorId FirstPaletteColorOr(ColorId fallback) => (palette != null && palette.Length > 0) ? palette[0] : fallback;
+
+    private void EnsurePaletteSize()
     {
         if (palette == null || palette.Length != paletteSize)
         {
@@ -106,9 +118,10 @@ public sealed class StackPlacerWindow : EditorWindow
                 arr[i] = i < old.Length ? old[i] : ColorId.Red;
             palette = arr;
         }
+        for (int i = 0; i < palette.Length; i++) palette[i] = SanitizeColor(palette[i]);
     }
 
-    void PlaceOnSelection()
+    private void PlaceOnSelection()
     {
         var cells = CollectSelectedCells();
         if (cells.Count == 0)
@@ -125,7 +138,42 @@ public sealed class StackPlacerWindow : EditorWindow
         Undo.CollapseUndoOperations(group);
     }
 
-    List<HexCell> CollectSelectedCells()
+    private void RemoveOnSelection()
+    {
+        var cells = CollectSelectedCells();
+        if (cells.Count == 0)
+        {
+            EditorUtility.DisplayDialog("Stack Placer", "Выбери хотя бы один HexCell.", "OK");
+            return;
+        }
+        Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+        foreach (var c in cells) DestroyStacksOnCell(c);
+        Undo.CollapseUndoOperations(group);
+    }
+
+    private void RemoveOnAll()
+    {
+        var cells = new List<HexCell>(FindObjectsOfType<HexCell>(true));
+        if (cells.Count == 0) return;
+        Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+        foreach (var c in cells) DestroyStacksOnCell(c);
+        Undo.CollapseUndoOperations(group);
+    }
+
+    private void DestroyStacksOnCell(HexCell cell)
+    {
+        if (!cell) return;
+        var stacks = cell.GetComponentsInChildren<Stack>(true);
+        for (int i = stacks.Length - 1; i >= 0; i--)
+        {
+            if (stacks[i]) Undo.DestroyObjectImmediate(stacks[i].gameObject);
+        }
+        EditorUtility.SetDirty(cell.gameObject);
+    }
+
+    private List<HexCell> CollectSelectedCells()
     {
         var res = new List<HexCell>(Selection.gameObjects.Length);
         foreach (var go in Selection.gameObjects)
@@ -137,26 +185,23 @@ public sealed class StackPlacerWindow : EditorWindow
         return res;
     }
 
-    void PlaceOnCell(HexCell cell, System.Random rnd)
+    private void PlaceOnCell(HexCell cell, System.Random rnd)
     {
         if (!cell) return;
 
-        if (clearExistingOnCell)
+        if (clearExistingOnCell) DestroyStacksOnCell(cell);
+
+        var inst = (Stack)PrefabUtility.InstantiatePrefab(stackPrefab);
+        Undo.RegisterCreatedObjectUndo(inst.gameObject, "Create Stack");
+
+        Vector3 basePos = cell ? cell.SnapPosition : cell.transform.position + new Vector3(0, snapYOffset, 0);
+
+        if (!cell.TryAttach(inst))
         {
-            var old = cell.GetComponentInChildren<Stack>(true);
-            if (old) Undo.DestroyObjectImmediate(old.gameObject);
+            inst.transform.SetParent(cell.transform, true);
+            inst.transform.position = basePos;
         }
 
-        var inst = (Stack)PrefabUtility.InstantiatePrefab(stackPrefab, cell.transform);
-        Undo.RegisterCreatedObjectUndo(inst.gameObject, "Create Stack");
-        inst.transform.SetParent(cell.transform, true);
-
-        Vector3 basePos = cell.transform.position + new Vector3(0, snapYOffset, 0);
-        var snapProp = typeof(HexCell).GetProperty("SnapPosition");
-        if (snapProp != null && snapProp.PropertyType == typeof(Vector3))
-            basePos = (Vector3)snapProp.GetValue(cell);
-
-        inst.transform.position = basePos;
         inst.transform.localRotation = Quaternion.identity;
 
         var seq = mode == Mode.Random ? BuildRandomSequence(rnd) : BuildSequenceFromUI();
@@ -167,18 +212,20 @@ public sealed class StackPlacerWindow : EditorWindow
         EditorUtility.SetDirty(cell.gameObject);
     }
 
-    List<ColorId> BuildSequenceFromUI()
+    private List<ColorId> BuildSequenceFromUI()
     {
         var list = new List<ColorId>();
         for (int i = 0; i < sequence.Count; i++)
-            for (int k = 0; k < sequence[i].count; k++)
-                list.Add(sequence[i].color);
+        {
+            var id = SanitizeColor(sequence[i].color);
+            for (int k = 0; k < sequence[i].count; k++) list.Add(id);
+        }
         return list;
     }
 
-    List<ColorId> BuildRandomSequence(System.Random rnd)
+    private List<ColorId> BuildRandomSequence(System.Random rnd)
     {
-        int len = Mathf.Clamp(UnityEngine.Random.Range(minPieces, maxPieces + 1), 0, 1024);
+        int len = Mathf.Clamp(rnd.Next(minPieces, maxPieces + 1), 0, 1024);
 
         var baseList = new List<ColorId>(palette);
         for (int i = baseList.Count - 1; i > 0; i--)
@@ -194,20 +241,16 @@ public sealed class StackPlacerWindow : EditorWindow
         return seq;
     }
 
-    void ApplyColorsToStack(Stack s, List<ColorId> seq)
+    private void ApplyColorsToStack(Stack s, List<ColorId> seq)
     {
         var so = new SerializedObject(s);
         var prop = so.FindProperty("_colors");
         prop.arraySize = seq.Count;
         for (int i = 0; i < seq.Count; i++)
-            prop.GetArrayElementAtIndex(i).enumValueIndex = (int)seq[i];
+            prop.GetArrayElementAtIndex(i).enumValueIndex = (int)SanitizeColor(seq[i]);
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        for (int i = s.transform.childCount - 1; i >= 0; i--)
-            Undo.DestroyObjectImmediate(s.transform.GetChild(i).gameObject);
-
-        for (int i = 0; i < seq.Count; i++)
-            s.PushTop(seq[i]);
+        s.RebuildVisualFromData();
     }
 }
 #endif

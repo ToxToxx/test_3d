@@ -2,7 +2,6 @@ namespace GameComponentArchitecture
 {
     public enum ColorId
     {
-        None = 0,
         Red,
         Green,
         Blue,

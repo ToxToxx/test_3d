@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8297496518265909213}
   - component: {fileID: 6812841813595729262}
   - component: {fileID: -6715942355792020475}
+  - component: {fileID: 7990653634892271819}
   m_Layer: 0
   m_Name: Stack
   m_TagString: Untagged
@@ -98,3 +99,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StackLayerSwitcher
   layerWhenInCell: 0
   layerWhenFree: 6
+--- !u!114 &7990653634892271819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307924680570919948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 613e10c78dcc2554f90fcedaa0c66713, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.StackMergeAgent
+  tickMs: 30
+  applyPerPulse: 32

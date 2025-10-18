@@ -9,14 +9,14 @@ namespace GameComponentArchitecture
 {
     [DisallowMultipleComponent]
     public sealed class MergeEngine : MonoBehaviour
-    {
+    {/*
         public static MergeEngine Instance { get; private set; }
 
         [SerializeField] private int workers = 3;
         [SerializeField] private int applyPerFrame = 48;
         [SerializeField] private int heartbeatMs = 50;
 
-        private class Node
+        private sealed class Node
         {
             public int id;
             public Stack stack;
@@ -64,7 +64,7 @@ namespace GameComponentArchitecture
             _nodesById[id] = node;
             _idByStack[s] = id;
 
-            RefreshNeighbors(node);
+            RefreshNeighborsMainThread(node);
 
             s.TopColorChanged += OnTopChangedMain;
             Enqueue(id);
@@ -82,7 +82,7 @@ namespace GameComponentArchitecture
         public void StartFrom(HexCell cell)
         {
             if (cell == null) return;
-            var s = cell.GetComponentInChildren<Stack>(true);
+            var s = cell.AttachedStack;
             if (s != null) EnqueueSafe(s);
             var ns = cell.Neighbors;
             if (ns == null) return;
@@ -90,7 +90,7 @@ namespace GameComponentArchitecture
             {
                 var c = ns[i];
                 if (c == null) continue;
-                var st = c.GetComponentInChildren<Stack>(true);
+                var st = c.AttachedStack;
                 if (st != null) EnqueueSafe(st);
             }
         }
@@ -106,6 +106,7 @@ namespace GameComponentArchitecture
             if (!_nodesById.TryGetValue(id, out var node)) return;
             node.top = s.TopColor;
             node.count = s.Count;
+            RefreshNeighborsMainThread(node);
             Enqueue(id);
             for (int i = 0; i < node.neighIds.Count; i++) Enqueue(node.neighIds[i]);
         }
@@ -130,7 +131,7 @@ namespace GameComponentArchitecture
             await UniTask.Yield();
         }
 
-        private void RefreshNeighbors(Node node)
+        private void RefreshNeighborsMainThread(Node node)
         {
             node.neighIds.Clear();
             if (node.stack == null) return;
@@ -142,7 +143,7 @@ namespace GameComponentArchitecture
             {
                 var c = cells[i];
                 if (c == null) continue;
-                var st = c.GetComponentInChildren<Stack>(true);
+                var st = c.AttachedStack;
                 if (st == null || st == node.stack) continue;
                 if (_idByStack.TryGetValue(st, out int nid))
                     node.neighIds.Add(nid);
@@ -161,8 +162,6 @@ namespace GameComponentArchitecture
                 }
 
                 if (!_nodesById.TryGetValue(donorId, out var donor)) continue;
-
-                RefreshNeighbors(donor);
 
                 if (donor.count <= 0 || donor.top == ColorId.None) continue;
                 if (Interlocked.CompareExchange(ref donor.busy, 1, 0) != 0) continue;
@@ -225,11 +224,13 @@ namespace GameComponentArchitecture
                     {
                         fnode.top = fromStack.TopColor;
                         fnode.count = fromStack.Count;
+                        RefreshNeighborsMainThread(fnode);
                     }
                     if (_nodesById.TryGetValue(op.toId, out var tnode))
                     {
                         tnode.top = toStack.TopColor;
                         tnode.count = toStack.Count;
+                        RefreshNeighborsMainThread(tnode);
                     }
 
                     await ReleaseBusyAsync(op.fromId, op.toId);
@@ -255,6 +256,6 @@ namespace GameComponentArchitecture
                     _workQueue.Enqueue(kv.Key);
                 await UniTask.Delay(heartbeatMs, cancellationToken: token);
             }
-        }
+        }*/
     }
 }

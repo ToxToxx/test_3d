@@ -103,3 +103,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.HexPiece
   _renderer: {fileID: 3599843911709913121}
+  _palette: {fileID: 11400000, guid: fb0737bf6907af545809d8255ac9bc61, type: 2}
+  _colorId: 0
+  _emissionMul: 1.2
