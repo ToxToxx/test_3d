@@ -1226,7 +1226,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 487190200}
   m_Enabled: 1
-  m_Alpha: 1
+  m_Alpha: 0
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
@@ -2471,7 +2471,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.ButtonAppearTween
   _rect: {fileID: 907490107}
   _group: {fileID: 907490111}
-  _selectable: {fileID: 907490108}
   _playOnEnable: 1
   _delay: 0.15
   _slideDistance: 120
