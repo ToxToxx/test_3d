@@ -1325,7 +1325,7 @@ MonoBehaviour:
   _radiusProp: _Radius
   _startRadius: 0.9
   _endRadius: 0.25
-  _duration: 7
+  _duration: 5
   _delay: 2
   _playOnEnable: 1
   _curve:
