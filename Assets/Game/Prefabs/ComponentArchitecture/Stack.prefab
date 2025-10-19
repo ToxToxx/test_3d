@@ -82,11 +82,11 @@ MonoBehaviour:
   _arcHeight: 0.15
   _minMoveDuration: 0.4
   _animateCollapse: 1
-  _collapseDuration: 0.1
+  _collapseDuration: 0.05
   _collapseRise: 0.1
   _collapseStepDelay: 0.01
-  _collapseEase: 26
-  _minCollapseDuration: 0.1
+  _collapseEase: 27
+  _minCollapseDuration: 0.05
 --- !u!114 &-6715942355792020475
 MonoBehaviour:
   m_ObjectHideFlags: 0
