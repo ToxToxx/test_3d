@@ -84,8 +84,6 @@ namespace GameComponentArchitecture
             {
                 _cg = _showWhenEmpty.GetComponent<CanvasGroup>();
                 if (_cg == null) _cg = _showWhenEmpty.AddComponent<CanvasGroup>();
-                _cg.interactable = false;
-                _cg.blocksRaycasts = false;
                 if (!_showWhenEmpty.activeSelf) _cg.alpha = 0f;
             }
 
