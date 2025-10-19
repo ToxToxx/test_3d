@@ -24,6 +24,7 @@ namespace GameComponentArchitecture
             Apply();
         }
 
+
         public void SetColorId(ColorId id)
         {
             _colorId = Validate(id);
