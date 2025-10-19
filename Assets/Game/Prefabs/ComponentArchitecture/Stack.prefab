@@ -80,11 +80,13 @@ MonoBehaviour:
   _pieceStepDelay: 0.02
   _pieceEase: 4
   _arcHeight: 0.15
+  _minMoveDuration: 0.4
   _animateCollapse: 1
-  _collapseDuration: 0.15
+  _collapseDuration: 0.1
   _collapseRise: 0.1
   _collapseStepDelay: 0.01
   _collapseEase: 26
+  _minCollapseDuration: 0.1
 --- !u!114 &-6715942355792020475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111,5 +113,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 613e10c78dcc2554f90fcedaa0c66713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.StackMergeAgent
-  tickMs: 30
-  applyPerPulse: 32
+  _tickMs: 30
+  _applyPerPulse: 32

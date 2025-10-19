@@ -7,7 +7,7 @@ namespace GameComponentArchitecture
 {
     public static class MergeCombo
     {
-        public const float INITIAL_SLOW = 1f;
+        public const float INITIAL_SLOW = 0.2f;
         private const float ACCEL = 0.70f;
         private const int RESET_IDLE_MS = 700;
 

@@ -1123,6 +1123,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.TutorialHand
   _stackHandPos: {x: 160, y: -750}
   _cellHandPos: {x: 160, y: -400}
+  _cameraFx: {fileID: 498296071}
   _moveLerp: 10
   _bobAmplitude: 12
   _bobSpeed: 2.2
@@ -1155,6 +1156,7 @@ GameObject:
   - component: {fileID: 498296070}
   - component: {fileID: 498296069}
   - component: {fileID: 498296068}
+  - component: {fileID: 498296071}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1236,6 +1238,49 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1699225261}
   m_LocalEulerAnglesHint: {x: 70, y: 0, z: 0}
+--- !u!114 &498296071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 498296067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01a489085123b584cafdd4ce833cdbe1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraRenderTexture
+  _mat: {fileID: 2100000, guid: 9d753f2f95ed2054fbb7f3aa82ba3ed8, type: 2}
+  _radiusProp: _Radius
+  _startRadius: 0.9
+  _endRadius: 0.25
+  _duration: 7
+  _delay: 2
+  _playOnEnable: 1
+  _curve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!4 &520137219 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5457242741933556364, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}

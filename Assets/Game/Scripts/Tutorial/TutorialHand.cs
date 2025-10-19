@@ -7,9 +7,12 @@ namespace GameComponentArchitecture
     [RequireComponent(typeof(RectTransform), typeof(Image))]
     public sealed class TutorialHand : MonoBehaviour
     {
-        [Header("Positions (Canvas space)")]
+        [Header("Positions (Canvas)")]
         [SerializeField] private Vector2 _stackHandPos;
         [SerializeField] private Vector2 _cellHandPos;
+
+        [Header("Camera FX Toggle")]
+        [SerializeField] private CameraRenderTexture _cameraFx;
 
         [Header("Motion")]
         [SerializeField] private float _moveLerp = 10f;
@@ -37,21 +40,18 @@ namespace GameComponentArchitecture
             if (!_visible) return;
 
             _rect.anchoredPosition = Vector2.Lerp(
-                _rect.anchoredPosition,
-                _targetPos,
-                1f - Mathf.Exp(-_moveLerp * Time.unscaledDeltaTime)
-            );
+                _rect.anchoredPosition, _targetPos,
+                1f - Mathf.Exp(-_moveLerp * Time.unscaledDeltaTime));
 
             _bobT += Time.unscaledDeltaTime * _bobSpeed;
             _pulseT += Time.unscaledDeltaTime * _pulseSpeed;
 
-            float bob = Mathf.Sin(_bobT) * _bobAmplitude * Time.unscaledDeltaTime;
-            float scale = Mathf.Lerp(1f, _pulseScale, (Mathf.Sin(_pulseT) + 1f) * 0.5f);
-
             var pos = _rect.anchoredPosition;
-            pos.y += bob;
+            pos.y += Mathf.Sin(_bobT) * _bobAmplitude * Time.unscaledDeltaTime;
             _rect.anchoredPosition = pos;
-            _rect.localScale = new Vector3(scale, scale, 1f);
+
+            float s = Mathf.Lerp(1f, _pulseScale, (Mathf.Sin(_pulseT) + 1f) * 0.5f);
+            _rect.localScale = new Vector3(s, s, 1f);
         }
 
         private void SetVisible(bool v)
@@ -64,20 +64,20 @@ namespace GameComponentArchitecture
         {
             _targetPos = _stackHandPos;
             SetVisible(true);
+            if (_cameraFx) _cameraFx.enabled = true;
         }
 
         public void ShowCell()
         {
             _targetPos = _cellHandPos;
             SetVisible(true);
+            if (_cameraFx) _cameraFx.enabled = true;
         }
 
         public void Hide()
         {
             SetVisible(false);
+            if (_cameraFx) _cameraFx.enabled = false;
         }
-
-        public void SetStackHandPos(Vector2 p) { _stackHandPos = p; }
-        public void SetCellHandPos(Vector2 p) { _cellHandPos = p; }
     }
 }
