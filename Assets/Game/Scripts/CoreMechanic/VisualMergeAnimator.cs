@@ -70,6 +70,7 @@ namespace GameComponentArchitecture
             if (stack == null || !stack) return;
             if (runtimeIndices == null || runtimeIndices.Count == 0)
             {
+                if (StackVFX.Instance != null) await StackVFX.Instance.PlayAtAsync(stack.transform.position);
                 if (onDone != null) await onDone();
                 return;
             }
@@ -111,7 +112,11 @@ namespace GameComponentArchitecture
                     await UniTask.Delay(TimeSpan.FromSeconds(delayBetween));
             }
 
-            if (stack != null && stack && onDone != null) await onDone();
+            if (stack != null && stack)
+            {
+                if (StackVFX.Instance != null) await StackVFX.Instance.PlayAtAsync(stack.transform.position);
+                if (onDone != null) await onDone();
+            }
         }
     }
 }

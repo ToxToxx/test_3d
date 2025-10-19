@@ -240,7 +240,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 6845193511900411449, guid: 8e1ca6167758b4648852d6b685be0dc0, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 4521095973777703173, guid: 8e1ca6167758b4648852d6b685be0dc0, type: 3}
       insertIndex: -1
@@ -1322,10 +1323,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraRenderTexture
   _mat: {fileID: 2100000, guid: 9d753f2f95ed2054fbb7f3aa82ba3ed8, type: 2}
+  _centerXProp: _CenterX
+  _centerYProp: _CenterY
   _radiusProp: _Radius
+  _sharpProp: _Sharpness
+  _centerX: 0.25
+  _centerY: 0.6
   _startRadius: 0.9
   _endRadius: 0.25
-  _duration: 5
+  _sharpness: 1
+  _duration: 4
   _delay: 2
   _playOnEnable: 1
   _curve:
@@ -2662,7 +2669,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.00012207031}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &962089563
@@ -3376,7 +3383,7 @@ GameObject:
   - component: {fileID: 1238081421}
   - component: {fileID: 1238081422}
   m_Layer: 0
-  m_Name: InputHandler
+  m_Name: Managers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4400,6 +4407,54 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5457242741933556364, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}
   m_PrefabInstance: {fileID: 1738053007}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1721627281
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1721627283}
+  - component: {fileID: 1721627282}
+  m_Layer: 0
+  m_Name: VFX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1721627282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1721627281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9ce18a61afee954ba986ed85d75428f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.StackVFX
+  _vfxPrefab: {fileID: 4271093393614929224, guid: 87ee7299dd44ed747af24dbb91bcd33b, type: 3}
+  _prewarm: 2
+  _offset: {x: 0, y: 0.1, z: 0}
+  _fallbackDuration: 0
+--- !u!4 &1721627283
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1721627281}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1729583312 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5457242741933556364, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}
@@ -5158,3 +5213,4 @@ SceneRoots:
   - {fileID: 1699225261}
   - {fileID: 656788375}
   - {fileID: 956567896}
+  - {fileID: 1721627283}
