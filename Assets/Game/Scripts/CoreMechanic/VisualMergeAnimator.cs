@@ -68,9 +68,10 @@ namespace GameComponentArchitecture
             Func<UniTask> onDone)
         {
             if (stack == null || !stack) return;
+
             if (runtimeIndices == null || runtimeIndices.Count == 0)
             {
-                if (StackVFX.Instance != null) await StackVFX.Instance.PlayAtAsync(stack.transform.position);
+                if (StackVFX.Instance != null) StackVFX.Instance.PlayAt(stack.transform.position);
                 if (onDone != null) await onDone();
                 return;
             }
@@ -114,7 +115,7 @@ namespace GameComponentArchitecture
 
             if (stack != null && stack)
             {
-                if (StackVFX.Instance != null) await StackVFX.Instance.PlayAtAsync(stack.transform.position);
+                if (StackVFX.Instance != null) StackVFX.Instance.PlayAt(stack.transform.position);
                 if (onDone != null) await onDone();
             }
         }

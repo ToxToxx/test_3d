@@ -1126,6 +1126,7 @@ GameObject:
   - component: {fileID: 487190204}
   - component: {fileID: 487190203}
   - component: {fileID: 487190202}
+  - component: {fileID: 487190205}
   m_Layer: 5
   m_Name: WIN
   m_TagString: Untagged
@@ -1211,12 +1212,24 @@ Canvas:
   m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
-  m_VertexColorAlwaysGammaSpace: 0
+  m_VertexColorAlwaysGammaSpace: 1
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 2
   m_TargetDisplay: 0
+--- !u!225 &487190205
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 487190200}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &498296067
 GameObject:
   m_ObjectHideFlags: 0
@@ -1327,13 +1340,13 @@ MonoBehaviour:
   _centerYProp: _CenterY
   _radiusProp: _Radius
   _sharpProp: _Sharpness
-  _centerX: 0.25
-  _centerY: 0.6
+  _centerX: 0.5
+  _centerY: 0.25
   _startRadius: 0.9
   _endRadius: 0.25
   _sharpness: 1
-  _duration: 4
-  _delay: 2
+  _duration: 5
+  _delay: 0
   _playOnEnable: 1
   _curve:
     serializedVersion: 2

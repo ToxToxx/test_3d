@@ -9,7 +9,6 @@ namespace GameComponentArchitecture
     {
         [SerializeField] private RectTransform _rect;
         [SerializeField] private CanvasGroup _group;
-        [SerializeField] private Selectable _selectable;
         [SerializeField] private bool _playOnEnable = true;
 
         [Header("Intro")]
@@ -40,7 +39,6 @@ namespace GameComponentArchitecture
             if (_rect == null) _rect = (RectTransform)transform;
             if (_group == null) _group = GetComponent<CanvasGroup>();
             if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
-            if (_selectable == null) _selectable = GetComponent<Selectable>();
             _basePos = _rect.anchoredPosition;
             _baseScale = _rect.localScale;
         }
@@ -60,7 +58,6 @@ namespace GameComponentArchitecture
         {
             Stop();
             ResetState();
-            if (_selectable != null) _selectable.interactable = false;
 
             _seq = DOTween.Sequence();
             _seq.SetUpdate(false);
@@ -92,12 +89,10 @@ namespace GameComponentArchitecture
             _rect.anchoredPosition = new Vector2(_basePos.x, _basePos.y - _slideDistance);
             _rect.localScale = _baseScale;
             _group.alpha = 0f;
-            if (_selectable != null) _selectable.interactable = false;
         }
 
         private void OnCompleteIntro()
         {
-            if (_selectable != null) _selectable.interactable = true;
             if (_idlePulse) StartIdlePulse();
         }
 
