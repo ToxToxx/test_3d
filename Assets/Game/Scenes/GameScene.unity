@@ -1068,7 +1068,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 160, y: -400}
+  m_AnchoredPosition: {x: 160, y: -750}
   m_SizeDelta: {x: 254, y: 263}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &434823175
@@ -1121,7 +1121,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a540847cf0686654d877f22b5ac66b8f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.TutorialHand
-  _worldOffset: {x: 1, y: 0, z: -0.5}
+  _stackHandPos: {x: 160, y: -750}
+  _cellHandPos: {x: 160, y: -400}
   _moveLerp: 10
   _bobAmplitude: 12
   _bobSpeed: 2.2
@@ -2858,8 +2859,6 @@ MonoBehaviour:
   _rayDistance: 200
   _useTutorialHand: 1
   _tutorialHand: {fileID: 434823177}
-  _tutorialStackTarget: {fileID: 206511871}
-  _tutorialCellTarget: {fileID: 523670721}
 --- !u!4 &1254864266 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4521095973777703173, guid: 8e1ca6167758b4648852d6b685be0dc0, type: 3}
@@ -3220,7 +3219,7 @@ Transform:
   m_GameObject: {fileID: 1532823720}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.1, z: -7}
+  m_LocalPosition: {x: 0, y: 0.1, z: -6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

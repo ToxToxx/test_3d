@@ -5,12 +5,9 @@ namespace GameComponentArchitecture
     [DisallowMultipleComponent]
     public sealed class InputHandler : MonoBehaviour
     {
-        [Header("Camera & Layers")]
         [SerializeField] private Camera _camera;
         [SerializeField] private LayerMask _draggableLayer;
         [SerializeField] private LayerMask _cellLayer;
-
-        [Header("Drag")]
         [SerializeField] private float _dragLerp = 25f;
         [SerializeField] private float _liftHeight = 0.3f;
         [SerializeField] private float _rayDistance = 200f;
@@ -18,8 +15,6 @@ namespace GameComponentArchitecture
         [Header("Tutorial Hand")]
         [SerializeField] private bool _useTutorialHand = true;
         [SerializeField] private TutorialHand _tutorialHand;
-        [SerializeField] private Transform _tutorialStackTarget;
-        [SerializeField] private Transform _tutorialCellTarget;
 
         private IInputSource _input;
         private Stack _dragStack;
@@ -39,10 +34,8 @@ namespace GameComponentArchitecture
             if (_camera == null) _camera = Camera.main;
             if (_input == null) _input = new MouseInput();
 
-            if (_useTutorialHand && _tutorialHand != null && _tutorialStackTarget != null)
-            {
-                _tutorialHand.PointToStack(_tutorialStackTarget);
-            }
+            if (_useTutorialHand && _tutorialHand != null)
+                _tutorialHand.ShowStack();
         }
 
         private void Update()
@@ -76,10 +69,7 @@ namespace GameComponentArchitecture
             _dragging = true;
 
             if (_useTutorialHand && _tutorialHand != null)
-            {
-                var cellT = _tutorialCellTarget != null ? _tutorialCellTarget : null;
-                if (cellT != null) _tutorialHand.PointToCell(cellT);
-            }
+                _tutorialHand.ShowCell();
         }
 
         private void UpdateDrag(Vector2 screenPos)
@@ -113,18 +103,14 @@ namespace GameComponentArchitecture
 
             if (_useTutorialHand && _tutorialHand != null)
             {
-                if (droppedToCell)
-                {
-                    if (_tutorialCellTarget == null || _hoverCell == null || _tutorialCellTarget == _hoverCell.transform)
-                        _tutorialHand.Hide();
-                }
-                else
-                {
-                    if (_tutorialStackTarget != null) _tutorialHand.PointToStack(_tutorialStackTarget);
-                }
+                if (droppedToCell) _tutorialHand.Hide();
+                else _tutorialHand.ShowStack();
             }
 
-            _dragStack = null; _hoverCell = null; _startCell = null; _dragging = false;
+            _dragStack = null;
+            _hoverCell = null;
+            _startCell = null;
+            _dragging = false;
         }
 
         private HexCell RaycastCell(Vector2 screenPos)

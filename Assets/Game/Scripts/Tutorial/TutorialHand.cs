@@ -7,7 +7,11 @@ namespace GameComponentArchitecture
     [RequireComponent(typeof(RectTransform), typeof(Image))]
     public sealed class TutorialHand : MonoBehaviour
     {
-        [Header("Move Settings")]
+        [Header("Positions (Canvas space)")]
+        [SerializeField] private Vector2 _stackHandPos;
+        [SerializeField] private Vector2 _cellHandPos;
+
+        [Header("Motion")]
         [SerializeField] private float _moveLerp = 10f;
         [SerializeField] private float _bobAmplitude = 8f;
         [SerializeField] private float _bobSpeed = 2f;
@@ -56,9 +60,15 @@ namespace GameComponentArchitecture
             if (_image != null) _image.enabled = v;
         }
 
-        public void ShowAt(Vector2 canvasPos)
+        public void ShowStack()
         {
-            _targetPos = canvasPos;
+            _targetPos = _stackHandPos;
+            SetVisible(true);
+        }
+
+        public void ShowCell()
+        {
+            _targetPos = _cellHandPos;
             SetVisible(true);
         }
 
@@ -66,5 +76,8 @@ namespace GameComponentArchitecture
         {
             SetVisible(false);
         }
+
+        public void SetStackHandPos(Vector2 p) { _stackHandPos = p; }
+        public void SetCellHandPos(Vector2 p) { _cellHandPos = p; }
     }
 }
