@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7669278051716516012}
   - component: {fileID: 8542647928961020320}
   - component: {fileID: 8367692586839277157}
+  - component: {fileID: 4285061159985294609}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -57,3 +58,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4cf1bed9fa658e645abcb060e4bb23a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.VisualMergeAnimator
+--- !u!114 &4285061159985294609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5599089131040744715}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e6d85ebb13d4c94c84fd659b0ebd512, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.FloorController
+  _root: {fileID: 7669278051716516012}
+  _showWhenEmpty: {fileID: 0}
+  _skipThreshold: 10

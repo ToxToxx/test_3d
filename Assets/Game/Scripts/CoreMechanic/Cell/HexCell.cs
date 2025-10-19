@@ -81,6 +81,7 @@ namespace GameComponentArchitecture
             if (_stack != stack) return;
             _stack.transform.SetParent(null, true);
             _stack = null;
+            FloorController.TryNotifyFrom(this);
             StackMergeAgent.NudgeAround(this);
             _needProbeNow = true;
         }
@@ -101,6 +102,7 @@ namespace GameComponentArchitecture
             StackMergeAgent.Nudge(stack);
             StackMergeAgent.NudgeAround(this);
             _needProbeNow = true;
+            FloorController.TryNotifyFrom(this);
             return true;
         }
 
@@ -113,6 +115,7 @@ namespace GameComponentArchitecture
                 _stack = null;
                 StackMergeAgent.NudgeAround(this);
                 _needProbeNow = true;
+                FloorController.TryNotifyFrom(this);
             }
         }
 
