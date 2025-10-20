@@ -27,12 +27,27 @@ namespace GameComponentArchitecture
         private float _bobT;
         private float _pulseT;
         private bool _visible;
+        private bool _ready;
 
         private void Awake()
         {
             _rect = GetComponent<RectTransform>();
             _image = GetComponent<Image>();
             SetVisible(false);
+            _ready = false;
+            if (_cameraFx != null) _cameraFx.OnAnimationCompleted += OnCameraAnimCompleted;
+        }
+
+        private void OnDestroy()
+        {
+            if (_cameraFx != null) _cameraFx.OnAnimationCompleted -= OnCameraAnimCompleted;
+        }
+
+        private void OnCameraAnimCompleted(bool zoomedIn)
+        {
+            _ready = zoomedIn;
+            if (_ready) ShowStack();
+            else SetVisible(false);
         }
 
         private void Update()
@@ -62,6 +77,7 @@ namespace GameComponentArchitecture
 
         public void ShowStack()
         {
+            if (!_ready) return;
             _targetPos = _stackHandPos;
             SetVisible(true);
             if (_cameraFx) _cameraFx.enabled = true;
@@ -69,6 +85,7 @@ namespace GameComponentArchitecture
 
         public void ShowCell()
         {
+            if (!_ready) return;
             _targetPos = _cellHandPos;
             SetVisible(true);
             if (_cameraFx) _cameraFx.enabled = true;

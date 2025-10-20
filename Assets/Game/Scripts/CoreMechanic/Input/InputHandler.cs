@@ -33,9 +33,6 @@ namespace GameComponentArchitecture
         {
             if (_camera == null) _camera = Camera.main;
             if (_input == null) _input = new MouseInput();
-
-            if (_useTutorialHand && _tutorialHand != null)
-                _tutorialHand.ShowStack();
         }
 
         private void Update()
