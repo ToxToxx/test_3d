@@ -1,3 +1,4 @@
+using UniRx;
 using UnityEngine;
 
 namespace GameComponentArchitecture
@@ -27,17 +28,36 @@ namespace GameComponentArchitecture
         private HexCell _startCell;
         private HexCell _hoverCell;
 
+        private bool _inputEnabled = true;
+        private CompositeDisposable _cd = new CompositeDisposable();
+
         public void SetInputSource(IInputSource source) => _input = source;
 
         private void Awake()
         {
             if (_camera == null) _camera = Camera.main;
             if (_input == null) _input = new MouseInput();
+
+            if (_useTutorialHand && _tutorialHand != null)
+            {
+                _inputEnabled = false;
+                _tutorialHand.IsShownStream
+                    .Where(shown => shown)   // только когда рука впервые показалась
+                    .Take(1)
+                    .Subscribe(_ => _inputEnabled = true)
+                    .AddTo(_cd);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _cd.Dispose();
         }
 
         private void Update()
         {
             if (_camera == null || _input == null) return;
+            if (_useTutorialHand && !_inputEnabled) return;
 
             if (_input.Down(out var p)) TryBeginDrag(p);
             if (_dragging && _input.Hold(out p)) UpdateDrag(p);

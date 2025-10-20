@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UniRx;
 
 namespace GameComponentArchitecture
 {
@@ -20,6 +21,9 @@ namespace GameComponentArchitecture
         [SerializeField] private float _bobSpeed = 2f;
         [SerializeField] private float _pulseScale = 1.1f;
         [SerializeField] private float _pulseSpeed = 6f;
+
+        private readonly BoolReactiveProperty _isShown = new BoolReactiveProperty(false);
+        public IReadOnlyReactiveProperty<bool> IsShownStream => _isShown;
 
         private RectTransform _rect;
         private Image _image;
@@ -73,6 +77,7 @@ namespace GameComponentArchitecture
         {
             _visible = v;
             if (_image != null) _image.enabled = v;
+            _isShown.Value = v;
         }
 
         public void ShowStack()

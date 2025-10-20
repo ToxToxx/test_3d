@@ -1266,7 +1266,7 @@ Camera:
   m_GameObject: {fileID: 498296067}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
+  m_ClearFlags: 2
   m_BackGroundColor: {r: 1, g: 1, b: 1, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -1345,7 +1345,7 @@ MonoBehaviour:
   _startRadius: 0.9
   _endRadius: 0.25
   _sharpness: 1
-  _duration: 5
+  _duration: 3
   _delay: 0
   _playOnEnable: 1
   _curve:
