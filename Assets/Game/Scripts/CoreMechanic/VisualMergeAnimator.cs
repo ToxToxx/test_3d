@@ -18,8 +18,10 @@ namespace GameComponentArchitecture
         [SerializeField] private float _tiltDeg = 10f;
         [SerializeField] private float _spinTurns = 0.6f;
         [SerializeField] private float _randomYaw = 25f;
-        [SerializeField] private float _rollMinDeg = 15f;   // минимальный угол банка по Z
-        [SerializeField] private float _rollMaxDeg = 35f;   // максимальный угол банка по Z
+        [SerializeField] private float _rollMinDeg = 15f;
+        [SerializeField] private float _rollMaxDeg = 35f;   
+        [SerializeField] private float _launchInterval = 0.07f;
+
 
         private void Awake()
         {
@@ -30,67 +32,67 @@ namespace GameComponentArchitecture
 
         public async Cysharp.Threading.Tasks.UniTask TransferAsync(
       Stack from, Stack to, ColorId color, int count,
-      float duration, float delayBetweenPieces, DG.Tweening.Ease ease, float arc)
+      float duration, DG.Tweening.Ease ease, float arc)
         {
             if (from == null || !from || to == null || !to) return;
 
+            var tasks = new List<UniTask>(count);
+            int baseLandingIndex = to.transform.childCount;
+            float stagger = Mathf.Max(0f, _launchInterval);
+
             for (int i = 0; i < count; i++)
             {
-                if (from == null || !from || to == null || !to) return;
+                if (from == null || !from || to == null || !to) break;
 
                 var piece = from.DetachTopPieceForAnimation();
                 if (piece == null) continue;
 
                 var baseScale = piece.localScale;
                 var start = piece.position;
-                int landingIndex = to.transform.childCount;
-                var end = to.GetSlotWorldPosByIndex(landingIndex);
+                var end = to.GetSlotWorldPosByIndex(baseLandingIndex + i);
                 float peakY = Mathf.Max(start.y, end.y) + arc;
 
-                // направление — просто чтобы понять сторону вращения
-                Vector3 dir = end - start;
-                dir.y = 0f;
+                Vector3 dir = end - start; dir.y = 0f;
                 if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward; else dir.Normalize();
                 float sideSign = Mathf.Sign(Vector3.SignedAngle(Vector3.forward, dir, Vector3.up));
-                if (sideSign == 0f) sideSign = 1f;
-
-                // поворот по Z: полный переворот на другую сторону (0 → ±180)
-                float targetRoll = 180f * sideSign;
+                if (Mathf.Approximately(sideSign, 0f)) sideSign = 1f;
+                float targetRoll = -180f * sideSign;
 
                 piece.rotation = Quaternion.identity;
 
-                var seq = DOTween.Sequence();
+                async UniTask PlayOne(int idx)
+                {
+                    if (stagger > 0f) await UniTask.Delay(TimeSpan.FromSeconds(stagger * idx));
 
-                // движение по дуге
-                seq.Join(piece.DOMoveX(end.x, duration).SetEase(ease));
-                seq.Join(piece.DOMoveZ(end.z, duration).SetEase(ease));
-                seq.Join(DOTween.Sequence()
-                    .Append(piece.DOMoveY(peakY, duration * 0.5f).SetEase(Ease.OutCubic))
-                    .Append(piece.DOMoveY(end.y, duration * 0.5f).SetEase(Ease.InCubic)));
+                    var seq = DOTween.Sequence();
+                    seq.Join(piece.DOMoveX(end.x, duration).SetEase(ease));
+                    seq.Join(piece.DOMoveZ(end.z, duration).SetEase(ease));
+                    seq.Join(DOTween.Sequence()
+                        .Append(piece.DOMoveY(peakY, duration * 0.5f).SetEase(Ease.OutCubic))
+                        .Append(piece.DOMoveY(end.y, duration * 0.5f).SetEase(Ease.InCubic)));
+                    seq.Join(piece.DOLocalRotate(new Vector3(0f, 0f, targetRoll), duration, RotateMode.FastBeyond360)
+                        .SetEase(Ease.InOutSine));
 
-                // ЧИСТЫЙ флип по Z на другую сторону
-                seq.Join(piece.DOLocalRotate(new Vector3(0f, 0f, targetRoll), duration, RotateMode.FastBeyond360)
-                    .SetEase(Ease.InOutSine));
+                    await seq.AsyncWaitForCompletion();
 
-                await seq.AsyncWaitForCompletion();
+                    if (piece == null || to == null || !to) return;
 
-                if (piece == null || to == null || !to) return;
+                    piece.position = to.GetTopSlotWorldPos();
+                    piece.rotation = Quaternion.identity;
+                    piece.localScale = baseScale;
 
-                // фиксируем позицию и возвращаем в нормальное состояние
-                piece.position = to.GetTopSlotWorldPos();
-                piece.rotation = Quaternion.identity;
-                piece.localScale = baseScale;
-
-                await piece.DOScale(
+                    await piece.DOScale(
                         new Vector3(baseScale.x * _landSquash, baseScale.y * (2f - _landSquash), baseScale.z * _landSquash),
                         _squashDuration).SetEase(Ease.OutQuad).AsyncWaitForCompletion();
-                await piece.DOScale(baseScale, _squashDuration).SetEase(Ease.OutQuad).AsyncWaitForCompletion();
+                    await piece.DOScale(baseScale, _squashDuration).SetEase(Ease.OutQuad).AsyncWaitForCompletion();
 
-                to.AttachPieceVisual(piece);
+                    to.AttachPieceVisual(piece);
+                }
 
-                if (delayBetweenPieces > 0f)
-                    await Cysharp.Threading.Tasks.UniTask.Delay(System.TimeSpan.FromSeconds(delayBetweenPieces));
+                tasks.Add(PlayOne(i));
             }
+
+            if (tasks.Count > 0) await UniTask.WhenAll(tasks);
         }
 
 

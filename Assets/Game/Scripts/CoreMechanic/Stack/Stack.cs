@@ -157,7 +157,7 @@ namespace GameComponentArchitecture
                 _animPending = true;
                 _lastAnimTask = VisualMergeAnimator.Instance.TransferAsync(
                     this, dst, color, moved,
-                    dur, stepDelay, _pieceEase, _arcHeight);
+                    dur, _pieceEase, _arcHeight);
 
                 TrackAnim(_lastAnimTask, dst);
             }

@@ -665,10 +665,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6812841813595729262, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}
-      propertyPath: _minMoveDuration
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6812841813595729262, guid: 739e5518e1a7bf042bf70c0cb8f68fd2, type: 3}
       propertyPath: _colors.Array.size
       value: 5
       objectReference: {fileID: 0}
