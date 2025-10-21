@@ -66,6 +66,7 @@ MonoBehaviour:
   _randomYaw: 15
   _rollMinDeg: 90
   _rollMaxDeg: 180
+  _launchInterval: 0.1
 --- !u!114 &4285061159985294609
 MonoBehaviour:
   m_ObjectHideFlags: 0

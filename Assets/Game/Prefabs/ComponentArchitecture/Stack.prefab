@@ -76,11 +76,11 @@ MonoBehaviour:
   _collapseThreshold: 10
   _deactivateWhenEmpty: 1
   _animateTransfers: 1
-  _pieceMoveDuration: 0.1
+  _pieceMoveDuration: 0.5
   _pieceStepDelay: 0.1
   _pieceEase: 4
-  _arcHeight: 0.4
-  _minMoveDuration: 0.3
+  _arcHeight: 0.8
+  _minMoveDuration: 0.5
   _animateCollapse: 1
   _collapseDuration: 0.05
   _collapseRise: 0.1
