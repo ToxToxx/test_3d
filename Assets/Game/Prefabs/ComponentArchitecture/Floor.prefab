@@ -58,6 +58,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4cf1bed9fa658e645abcb060e4bb23a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.VisualMergeAnimator
+  _takeoffScale: 1.1
+  _landSquash: 0.85
+  _squashDuration: 0.1
+  _tiltDeg: 10
+  _spinTurns: 0.5
+  _randomYaw: 15
 --- !u!114 &4285061159985294609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -72,4 +78,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameComponentArchitecture.FloorController
   _root: {fileID: 7669278051716516012}
   _showWhenEmpty: {fileID: 0}
-  _skipThreshold: 10
+  _probeMs: 150
+  _fadeDuration: 0.35
+  _fadeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _useUnscaledTime: 1
