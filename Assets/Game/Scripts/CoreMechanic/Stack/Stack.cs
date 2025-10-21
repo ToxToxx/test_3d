@@ -136,6 +136,7 @@ namespace GameComponentArchitecture
             if (dst == null) return 0;
             var color = TopColor;
             if (_runtime.Count == 0) return 0;
+
             int moved = 0;
             while (_runtime.Count > 0 && EqualityComparer<ColorId>.Default.Equals(_runtime[^1], color))
             {
@@ -143,6 +144,7 @@ namespace GameComponentArchitecture
                 dst._runtime.Add(color);
                 moved++;
             }
+
             RaiseTopChanged();
             dst.RaiseTopChanged();
 
@@ -155,13 +157,9 @@ namespace GameComponentArchitecture
                 _animPending = true;
                 _lastAnimTask = VisualMergeAnimator.Instance.TransferAsync(
                     this, dst, color, moved,
-                    dur, stepDelay, _pieceEase, _arcHeight,
-                    () =>
-                    {
-                        if (this && gameObject != null) EnsureState();
-                        if (dst && dst.gameObject != null) dst.EnsureState();
-                    });
-                TrackAnim(_lastAnimTask);
+                    dur, stepDelay, _pieceEase, _arcHeight);
+
+                TrackAnim(_lastAnimTask, dst);
             }
             else
             {
@@ -172,6 +170,7 @@ namespace GameComponentArchitecture
                 _animPending = false;
                 _lastAnimTask = UniTask.CompletedTask;
             }
+
             return moved;
         }
 
@@ -327,11 +326,13 @@ namespace GameComponentArchitecture
 
         public ColorId TopColor => _runtime.Count > 0 ? _runtime[^1] : default;
 
-        private async UniTaskVoid TrackAnim(UniTask t)
+        private async UniTaskVoid TrackAnim(UniTask t, Stack other)
         {
             try { await t; }
             finally
             {
+                if (this && gameObject != null) EnsureState();
+                if (other && other.gameObject != null) other.EnsureState();
                 if (this && gameObject != null)
                 {
                     _animPending = false;
@@ -355,6 +356,12 @@ namespace GameComponentArchitecture
                     if (host) StackMergeAgent.NudgeAround(host);
                 }
             }
+        }
+
+        public Vector3 GetSlotWorldPosByIndex(int index)
+        {
+            var local = new Vector3(0f, index * _stepY, 0f);
+            return transform.TransformPoint(local);
         }
     }
 }

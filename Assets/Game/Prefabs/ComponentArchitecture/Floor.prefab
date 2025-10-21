@@ -64,6 +64,8 @@ MonoBehaviour:
   _tiltDeg: 10
   _spinTurns: 0.5
   _randomYaw: 15
+  _rollMinDeg: 90
+  _rollMaxDeg: 180
 --- !u!114 &4285061159985294609
 MonoBehaviour:
   m_ObjectHideFlags: 0
